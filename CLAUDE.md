@@ -94,6 +94,10 @@ Der er ingen testsuite. Jeg testede sådan:
 - Synkroniseringen til Claude-kontoen er ikke testet uden for artifacten.
 - Testudgaven (https://claude.ai/artifact/EB5e6VrckgCuPMJNMSu4fx) er fra version 16 udgivet med `capabilities: { db: {}, user: {} }`, så synkroniseringen virker der. Opdateres den originale artifact, skal den have de samme capabilities. Dokumentet ligger under `data/users/<id>/` og kan ikke læses af andre, heller ikke af Claude.
 
+## Seneste ændringer (11. december 2026)
+
+- **Træk og slip** (artifact-kommentar): en rutine kan trækkes op og ned i sin sektion i grebet ved klokkeslættet (`.blk-when[data-drag="blk"]` med `.grip`), og en kategori i grebet i overskriften (`.sec-grip[data-drag="sec"]`, ikke opvarmningen). Pointer-events på `#prog` (`DRAG`, `dragEnd` i ui.js), så det virker med mus og finger; `touch-action:none` på grebene. Under trækket vises en grøn streg over eller under målet (`.drop-before`/`.drop-after`), kilden dæmpes (`.dragging`). Slippes der i et mellemrum eller under den sidste, tages den nærmeste rutine i samme sektion (inden for 120 px). Blokke kan ikke trækkes til en anden sektion, og opvarmningen bliver altid først. Op/ned-knapperne findes stadig. Test: scratchpad `pw-drag.js` (høj viewport, da `elementFromPoint` kræver, at målet er på skærmen).
+
 ## Seneste ændringer (3. december 2026)
 
 - **Gem til fil / Hent fra fil** (`#filebar` under "Gemte programmer", `fileExport`/`fileImport` i ui.js): én JSON-fil (`bokseprogram-ÅÅÅÅ-MM-DD.json`, `{ app: 'bokseprogram', v: 1, saved, custom, pref, ovx }`) med gemte programmer, egne blokke og egne øvelser, til sikkerhedskopi og flytning mellem enheder uden Google. Hent fletter: programmer med samme kode springes over (id'er, der findes, får nyt id, og de fjernes fra `deleted`), blokke med samme id erstattes, egne øvelser lægges oven i; derefter `persist()`, `setOvx`, `saveLib()` (skubber til skyen) og besked med Fortryd, der lægger det gamle tilbage. Knapperne skjules i artifacten (`window.claude`), hvor download ikke er tilladt. Test: scratchpad `pw-file.js`.

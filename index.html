@@ -139,7 +139,15 @@ h1{font-size:21px;font-weight:750;font-stretch:88%;letter-spacing:-.01em;line-he
 .sec-meta b{color:var(--ink);font-weight:700}
 .sec-empty{border-top:1px solid var(--line);padding:12px 0 4px;color:var(--muted);font-size:15px}
 .blk{display:grid;grid-template-columns:52px minmax(0,1fr);gap:4px 12px;padding:16px 0;border-top:1px solid var(--line)}
-.blk-when{font-size:14px;font-weight:600;color:var(--muted);font-variant-numeric:tabular-nums;padding-top:3px}
+.blk-when{font-size:14px;font-weight:600;color:var(--muted);font-variant-numeric:tabular-nums;padding-top:3px;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
+.grip{color:var(--muted);opacity:.55;letter-spacing:-3px;font-size:14px;margin-right:4px;cursor:grab}
+.sec-grip{touch-action:none;user-select:none;-webkit-user-select:none;padding:4px 2px}
+.blk-when:hover .grip,.sec-grip:hover{opacity:1;color:var(--fit)}
+.dragging{opacity:.45}
+.blk.drop-before{box-shadow:0 -3px 0 0 var(--fit)}
+.blk.drop-after{box-shadow:0 3px 0 0 var(--fit)}
+.sec.drop-before{box-shadow:0 -4px 0 0 var(--fit)}
+.sec.drop-after{box-shadow:0 4px 0 0 var(--fit)}
 .blk-main{display:flex;flex-direction:column;gap:10px;min-width:0}
 .blk-top{display:flex;align-items:baseline;gap:4px 14px;flex-wrap:wrap}
 .blk h4{flex:1;min-width:12ch;font-size:18px;font-weight:700;line-height:1.25;text-wrap:balance}
@@ -7839,7 +7847,7 @@ function timePanel(b) {
 }
 function blockHtml(s, b, bi) {
   const m = BYID[b.mid], open = isOpen(b), body = (b.inst.setup ? `<p class="setup">${esc(b.inst.setup)}</p>` : '') + viewHtml(b.inst.view, exEditable(b) ? { bi } : null), n = esc(m.name), u = subName(s.k, subOf(m));
-  return `<article class="blk" data-b="${bi}"><div class="blk-when">${mmss(b.start)}</div><div class="blk-main">
+  return `<article class="blk" data-b="${bi}"><div class="blk-when" data-drag="blk" title="Træk for at flytte rutinen op eller ned"><span class="grip" aria-hidden="true">⋮⋮</span>${mmss(b.start)}</div><div class="blk-main">
     <div class="blk-top"><h4 data-rut="${esc(b.mid)}">${n}</h4><button class="blk-min" type="button" data-act="time" title="Juster tiden" aria-expanded="${TOPEN === b}">${tid(b.secs)}</button></div>
     <div class="tags"><span class="tag grp">${esc(m.grp)}</span><span class="tag">${esc(b.inst.timing)}</span>${u && katOf(m) === s.k ? `<span class="tag">${esc(u)}</span>` : ''}${(m.needs || []).filter(k => k !== s.cat && k !== s.k).map(k => `<span class="tag">${esc(EQN[k])}</span>`).join('')}${m.temp ? '<span class="tag">Tilpasset her</span>' : ''}${b.lock ? '<span class="tag lockt">Låst</span>' : ''}</div>
     ${TOPEN === b ? timePanel(b) : ''}${open && body ? `<div class="blk-body">${body}</div>` : ''}
@@ -7867,7 +7875,7 @@ function drawSections() {
   /* 2. kategorierne i den rækkefølge, de står */
   others.forEach((s, oi) => {
     const K = KBY[s.k], n = esc(K.n);
-    h += `<section class="sec c-${s.cat}" data-k="${s.k}" aria-labelledby="sec-${s.k}"><header class="sec-h">${ico(s.k)}<h3 id="sec-${s.k}">${esc(sectionName(s))}</h3><span class="sec-meta"><b>${tid(s.work)}</b> fra ${mmss(s.start)} til ${mmss(s.end)}</span><span class="sec-acts"><button class="btn sm" type="button" data-act="one" aria-label="Foreslå én rutine mere til ${n}">Forslag</button><button class="btn sm" type="button" data-act="add" aria-label="Vælg selv rutiner til ${n}">Vælg selv</button><button class="ic" type="button" data-act="sup" aria-label="Flyt ${n} op" ${oi === 0 ? 'disabled' : ''}>↑</button><button class="ic" type="button" data-act="sdown" aria-label="Flyt ${n} ned" ${oi === others.length - 1 ? 'disabled' : ''}>↓</button><button class="ic" type="button" data-act="sdel" aria-label="Fjern ${n} fra programmet">×</button></span></header>`;
+    h += `<section class="sec c-${s.cat}" data-k="${s.k}" aria-labelledby="sec-${s.k}"><header class="sec-h"><span class="grip sec-grip" data-drag="sec" title="Træk for at flytte kategorien op eller ned" aria-hidden="true">⋮⋮</span>${ico(s.k)}<h3 id="sec-${s.k}">${esc(sectionName(s))}</h3><span class="sec-meta"><b>${tid(s.work)}</b> fra ${mmss(s.start)} til ${mmss(s.end)}</span><span class="sec-acts"><button class="btn sm" type="button" data-act="one" aria-label="Foreslå én rutine mere til ${n}">Forslag</button><button class="btn sm" type="button" data-act="add" aria-label="Vælg selv rutiner til ${n}">Vælg selv</button><button class="ic" type="button" data-act="sup" aria-label="Flyt ${n} op" ${oi === 0 ? 'disabled' : ''}>↑</button><button class="ic" type="button" data-act="sdown" aria-label="Flyt ${n} ned" ${oi === others.length - 1 ? 'disabled' : ''}>↓</button><button class="ic" type="button" data-act="sdel" aria-label="Fjern ${n} fra programmet">×</button></span></header>`;
     s.blocks.forEach((b, bi) => { h += blockHtml(s, b, bi); });
     h += '</section>';
   });
@@ -7916,6 +7924,40 @@ function moveSec(s, dir) {
   const i = prog.sections.indexOf(s), j = i + dir; if (j < 0 || j >= prog.sections.length || prog.sections[j].k === 'warm') return;
   [prog.sections[i], prog.sections[j]] = [prog.sections[j], prog.sections[i]]; drawProg();
 }
+/* Træk og slip: en rutine kan trækkes op og ned i sin sektion i grebet ved klokkeslættet, og en kategori i grebet i overskriften.
+   Pointer-events, så det virker med mus og finger; op/ned-knapperne findes stadig til tastatur. */
+const DRAG = { on: false };
+$('prog').addEventListener('pointerdown', (e) => {
+  const h = e.target.closest('[data-drag]'); if (!h || e.button) return;
+  const kind = h.dataset.drag, el = h.closest(kind === 'blk' ? '.blk' : '.sec'); if (!el) return;
+  if (kind === 'sec' && el.dataset.k === 'warm') return;
+  Object.assign(DRAG, { on: true, kind, el, k: el.closest('.sec').dataset.k, from: kind === 'blk' ? +el.dataset.b : prog.sections.findIndex(s => s.k === el.dataset.k), over: null, after: false, moved: false, id: e.pointerId, y0: e.clientY });
+  h.setPointerCapture(e.pointerId); e.preventDefault();
+});
+function dragClear() { document.querySelectorAll('.drop-before,.drop-after,.dragging').forEach(x => x.classList.remove('drop-before', 'drop-after', 'dragging')); }
+$('prog').addEventListener('pointermove', (e) => {
+  if (!DRAG.on || e.pointerId !== DRAG.id) return;
+  if (!DRAG.moved && Math.abs(e.clientY - DRAG.y0) < 6) return; DRAG.moved = true; DRAG.el.classList.add('dragging');
+  const under = document.elementFromPoint(e.clientX, e.clientY), sel = DRAG.kind === 'blk' ? '.blk' : '.sec';
+  let t = under && under.closest(sel); if (t && DRAG.kind === 'blk' && t.closest('.sec').dataset.k !== DRAG.k) t = null; if (t && DRAG.kind === 'sec' && t.dataset.k === 'warm') t = null;
+  /* Uden for alle rutiner (mellemrum, over eller under listen): tag den nærmeste rutine i samme sektion, så man kan slippe over den første og under den sidste */
+  if (!t && DRAG.kind === 'blk') { let best = null, bd = Infinity; document.querySelectorAll(`.sec[data-k="${DRAG.k}"] .blk`).forEach(x => { const r = x.getBoundingClientRect(), d = e.clientY < r.top ? r.top - e.clientY : e.clientY > r.bottom ? e.clientY - r.bottom : 0; if (d < bd && d < 120) { bd = d; best = x; } }); t = best; }
+  dragClear(); DRAG.el.classList.add('dragging'); DRAG.over = null;
+  if (t && t !== DRAG.el) { const r = t.getBoundingClientRect(); DRAG.after = e.clientY > r.top + r.height / 2; DRAG.over = t; t.classList.add(DRAG.after ? 'drop-after' : 'drop-before'); }
+});
+function dragEnd(e) {
+  if (!DRAG.on || e.pointerId !== DRAG.id) return; const { kind, over, after, from, k, moved } = DRAG; DRAG.on = false; dragClear(); if (!moved || !over) return;
+  if (kind === 'blk') {
+    const s = secOf(k); let to = +over.dataset.b + (after ? 1 : 0); if (to > from) to--; if (to === from) return;
+    const [b] = s.blocks.splice(from, 1); s.blocks.splice(to, 0, b); drawProg(); focusSec(k, `.blk[data-b="${to}"] [data-act="up"]`);
+  } else {
+    let to = prog.sections.findIndex(s => s.k === over.dataset.k) + (after ? 1 : 0); if (to > from) to--; if (to === from) return;
+    const [s] = prog.sections.splice(from, 1); prog.sections.splice(to, 0, s);
+    if (prog.sections[0].k !== 'warm') { const wi = prog.sections.findIndex(x => x.k === 'warm'); if (wi > 0) prog.sections.unshift(prog.sections.splice(wi, 1)[0]); }
+    drawProg(); focusSec(k, '[data-act="sup"]');
+  }
+}
+$('prog').addEventListener('pointerup', dragEnd); $('prog').addEventListener('pointercancel', dragEnd);
 $('prog').addEventListener('input', (e) => {
   const t = e.target; if (!t.dataset || t.dataset.tf === undefined) return; const art = t.closest('.blk'), s = secOf(t.closest('.sec').dataset.k), b = s && s.blocks[+art.dataset.b], d = b && timeDef(b); if (!d) return;
   const pv = art.querySelector('[data-tprev]'); if (pv) pv.textContent = `Varighed: ${mmss(tSecs(timeRead(art, d), b.seed))} min.`;
