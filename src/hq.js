@@ -116,7 +116,94 @@ const HQ = (() => {
     const DGD = DG({}), DJ = DG({ hl: [-0.05, 1.06, 0.98], tyaw: -15, el: [-0.2, 1.05, 0.5] }), DC = DG({ hr: [0.02, 1.06, 0.98], tyaw: 40, er: [0.15, 1.05, 0.5] });
     const camBox = { p: [3.0, 1.45, 2.3], t: [0, 1.0, 0.25] };
 
+    /* ===== Gulvøvelser (13. dec., portion 2) ===== */
+    const PY = 0.12, RD = Math.PI / 180;
+    /* punkt på kroppen: d langs ryggen fra hoften, f ud af brystet, x til siden; L = lean i grader (-90 = på ryggen, 90 = på maven) */
+    const on = (hip, L, d, f, x = 0) => [hip[0] + x, hip[1] + d * Math.cos(L * RD) - f * Math.sin(L * RD), hip[2] + d * Math.sin(L * RD) + f * Math.cos(L * RD)];
+    /* strakt ben fra hoftleddet (på ryggen/siddende), a = vinkel over gulvet i grader */
+    const leg = (sd, hip, a, ext = 0.87) => [0.1 * sd, hip[1] + ext * Math.sin(a * RD), hip[2] + 0.07 + ext * Math.cos(a * RD)];
+    const H0 = [0, PY, 0], flH = [[0.24, 0, -0.08], [-0.24, 0, -0.08]];
+    const LY = (o) => K({ p: H0, lean: -87, head: 0, hr: flH[0], hl: flH[1], ...o });
+    const LEGS = (a, b = a, hip = H0) => ({ fr: leg(1, hip, a), fl: leg(-1, hip, b) });
+    const BENT = { fr: [0.13, SA, 0.42], fl: [-0.13, SA, 0.42] };
+    const camLie = { p: [-2.6, 1.15, 1.7], t: [0, 0.3, 0.05] }, up = [0, 1, 0.3];
+    const temple = (L, hip = H0) => ({ hr: on(hip, L, 0.60, 0.07, 0.12), hl: on(hip, L, 0.60, 0.07, -0.12) }), behind = (L, hip = H0) => ({ hr: on(hip, L, 0.64, -0.03, 0.12), hl: on(hip, L, 0.64, -0.03, -0.12) });
+    /* Mavebøjninger */
+    const CR0 = LY({ ...BENT, ...temple(-86) }), CR1 = LY({ lean: -52, head: 14, ...BENT, ...temple(-52) });
+    /* Hofteløft: skuldrene bliver i gulvet, hoften op til en lige linje */
+    const solveL = (hip, y) => { let lo = -180, hi = -60; for (let i = 0; i < 40; i++) { const m = (lo + hi) / 2; (on(hip, m, 0.398, -0.071)[1] > y ? hi = m : lo = m); } return lo; };
+    const shY0 = on(H0, -87, 0.398, -0.071)[1], BH = [0, 0.38, 0.07];
+    const BR0 = LY({ ...BENT }), BR1 = LY({ p: BH, lean: solveL(BH, shY0), head: 10, ...BENT, hr: [0.24, 0, -0.14], hl: [-0.24, 0, -0.14] });
+    /* Benløft, sakse, ben over gulvet */
+    const BL0 = LY({ ...LEGS(1) }), BL1 = LY({ ...LEGS(86) });
+    const SA1 = LY({ lean: -84, head: 8, ...LEGS(10, 22), hr: [0.15, 0, 0.02], hl: [-0.15, 0, 0.02] }), SA2 = LY({ lean: -84, head: 8, ...LEGS(22, 10), hr: [0.15, 0, 0.02], hl: [-0.15, 0, 0.02] });
+    const B10 = LY({ lean: -85, head: 6, ...LEGS(5) }), B10b = LY({ p: [0, PY + 0.004, 0], lean: -85, head: 6, ...LEGS(5) });
+    /* Cykelcrunch: albue mod modsat knæ, det andet ben strakt */
+    const bike = (sd) => { const kin = [0.1 * sd, 0.40, 0.26], kk = [0.1 * sd, 0.50, -0.04], st = leg(-sd, H0, 12);
+      return LY({ lean: -55, head: 12, tyaw: 32 * sd, ...behind(-55), fr: sd > 0 ? kin : st, fl: sd > 0 ? st : kin, kr: sd > 0 ? kk : undefined, kl: sd > 0 ? undefined : kk }); };
+    /* Russian twists: siddende, lænet tilbage, fødderne løftet, drej fra side til side */
+    /* Russian twists: hænderne samlet og ført ned ved siden af hoften; skulderen følger med (tyaw) */
+    const RT = (ang) => { const sd = Math.sign(ang), w = Math.abs(ang) / 42;
+      return LY({ lean: -42, head: -5, tyaw: ang, fr: [0.11, 0.26, 0.47], fl: [-0.11, 0.26, 0.47], hr: [0.30 * sd * w + 0.035, 0.24, 0.10], hl: [0.30 * sd * w - 0.035, 0.24, 0.10], er: [0.30 * sd + 0.12, 0.42, -0.12], el: [0.30 * sd - 0.12, 0.42, -0.12] }); };
+    /* V-hold og V-ups */
+    const VH = LY({ lean: -44, head: -8, ...LEGS(48), hr: [0.17, 0.66, 0.24], hl: [-0.17, 0.66, 0.24] }), VH2 = LY({ p: [0, PY + 0.004, 0], lean: -44, head: -8, ...LEGS(48), hr: [0.17, 0.665, 0.24], hl: [-0.17, 0.665, 0.24] });
+    const VU0 = LY({ ...LEGS(1), hr: [0.14, 0.05, -0.98], hl: [-0.14, 0.05, -0.98] }), VU1 = LY({ lean: -40, head: -10, ...LEGS(52), hr: [0.1, 0.82, 0.30], hl: [-0.1, 0.82, 0.30] });
+    /* Hollow hold og hollow rocks */
+    const HH = LY({ lean: -78, head: 12, ...LEGS(14), hr: [0.12, 0.34, -0.92], hl: [-0.12, 0.34, -0.92] }), HH2 = LY({ p: [0, PY + 0.004, 0], lean: -78, head: 12, ...LEGS(14), hr: [0.12, 0.345, -0.92], hl: [-0.12, 0.345, -0.92] });
+    const HR1 = LY({ lean: -70, head: 14, ...LEGS(7), hr: [0.12, 0.42, -0.86], hl: [-0.12, 0.42, -0.86] }), HR2 = LY({ lean: -86, head: 8, ...LEGS(26), hr: [0.12, 0.16, -0.95], hl: [-0.12, 0.16, -0.95] });
+    /* Dead bug: armene mod loftet, knæene 90/90; modsat arm og ben strækkes ud */
+    const KN = (sd) => [0.1 * sd, 0.57, 0.08], AN = (sd) => [0.1 * sd, 0.57, 0.50], HUP = (sd) => [0.15 * sd, 0.66, -0.38];
+    const DB0 = LY({ fr: AN(1), fl: AN(-1), kr: KN(1), kl: KN(-1), hr: HUP(1), hl: HUP(-1) });
+    const DBR = LY({ fr: AN(1), fl: leg(-1, H0, 5), kr: KN(1), kl: [-0.1, 0.3, 0.5], hr: [0.15, 0.10, -0.96], hl: HUP(-1) }), DBL = LY({ fr: leg(1, H0, 5), fl: AN(-1), kr: [0.1, 0.3, 0.5], kl: KN(-1), hr: HUP(1), hl: [-0.15, 0.10, -0.96] });
+    /* Hæl-taps: skuldrene løftet, hånden strækkes skiftevis mod hælen */
+    const HT = (sd) => LY({ lean: -70, head: 14, sway: 12 * sd, fr: [0.16, SA, 0.40], fl: [-0.16, SA, 0.40], hr: sd > 0 ? [0.36, 0.06, 0.26] : [0.28, 0.10, 0.06], hl: sd > 0 ? [-0.28, 0.10, 0.06] : [-0.36, 0.06, 0.26] });
+    /* Omvendt crunch */
+    const OC0 = LY({ fr: [0.1, 0.28, 0.52], fl: [-0.1, 0.28, 0.52], kr: [0.1, 0.50, 0.26], kl: [-0.1, 0.50, 0.26] }), OC1 = LY({ p: [0, 0.19, -0.03], lean: -104, head: 8, fr: [0.1, 0.70, 0.18], fl: [-0.1, 0.70, 0.18], kr: [0.1, 0.60, -0.12], kl: [-0.1, 0.60, -0.12], hr: [0.24, 0, -0.14], hl: [-0.24, 0, -0.14] });
+    /* Toe touch */
+    const TT0 = LY({ ...LEGS(86), hr: [0.12, 0.62, -0.32], hl: [-0.12, 0.62, -0.32] }), TT1 = LY({ lean: -48, head: 14, ...LEGS(86), hr: [0.08, 0.93, 0.10], hl: [-0.08, 0.93, 0.10] });
+    /* Liggende knæløft */
+    const LK0 = LY({ fr: [0.11, 0.17, 0.56], fl: [-0.11, 0.17, 0.56], kr: [0.11, 0.36, 0.32], kl: [-0.11, 0.36, 0.32] }), LK1 = LY({ fr: AN(1), fl: AN(-1), kr: KN(1), kl: KN(-1) });
+    /* Vinduesviskere: benene samlet til siden og op og over */
+    const VW = (deg) => { const a = deg * RD, c = [0.86 * Math.sin(a), PY + 0.86 * Math.cos(a), 0.10], o = [0.06 * Math.cos(a), -0.06 * Math.sin(a), 0];
+      return LY({ head: 4, fr: [c[0] + o[0], c[1] + o[1], c[2]], fl: [c[0] - o[0], c[1] - o[1], c[2]], hr: [0.68, 0, -0.38], hl: [-0.68, 0, -0.38] }); };
+    /* Supermans: på maven, armene frem; arme og ben løftes og holdes */
+    const PH = [0, 0.11, 0], pleg = (sd, y) => [0.1 * sd, y, -0.93];
+    const SM0 = K({ p: PH, lean: 89, head: 0, fr: pleg(1, 0.09), fl: pleg(-1, 0.09), hr: [0.2, 0.04, 0.98], hl: [-0.2, 0.04, 0.98] }), SM1 = K({ p: PH, lean: 76, head: -12, fr: pleg(1, 0.26), fl: pleg(-1, 0.26), hr: [0.2, 0.34, 0.90], hl: [-0.2, 0.34, 0.90] });
+    /* In-outs: siddende på halen, hænderne bag sig, benene strækkes ud og trækkes ind */
+    const IO = (o) => K({ p: H0, lean: -58, head: -8, hr: [0.2, 0, -0.55], hl: [-0.2, 0, -0.55], ...o });
+    const IO0 = IO({ fr: leg(1, H0, 16), fl: leg(-1, H0, 16) }), IO1 = IO({ lean: -48, fr: [0.1, 0.30, 0.36], fl: [-0.1, 0.30, 0.36], kr: [0.1, 0.56, 0.14], kl: [-0.1, 0.56, 0.14] });
+    /* Planke-varianter på strakte arme */
+    const NX = 0.09, thN = plankAt(reach(NX), ANK), ankN = -ext(thN);
+    const pkN = (th, head) => K({ ...body(th, ankN, ANK), head, fr: [FX, ANK, ankN], fl: [-FX, ANK, ankN], hr: [NX, 0, 0], hl: [-NX, 0, 0] });
+    const NTOP = pkN(thN, 6), NBOT = pkN(plankAt(0.33, ANK), -2);
+    const WX = 0.17, shYp = reach(HX) - 0.03, tap = (sd) => K({ ...body(thTop, ankZ, ANK), head: 6, sway: 4 * sd, fr: [WX, ANK, ankZ], fl: [-WX, ANK, ankZ], hr: sd > 0 ? [-0.12, shYp, 0.02] : [HX, 0, 0], hl: sd > 0 ? [-HX, 0, 0] : [0.12, shYp, 0.02] });
+    const TAPB = K({ ...body(thTop, ankZ, ANK), head: 6, fr: [WX, ANK, ankZ], fl: [-WX, ANK, ankZ], hr: [HX, 0, 0], hl: [-HX, 0, 0] });
+    const PJ = (x, dy) => { const b = body(thTop, ankZ, ANK); b.p[1] += dy; return K({ ...b, head: 6, fr: [x, ANK + dy * 1.6, ankZ + 0.02], fl: [-x, ANK + dy * 1.6, ankZ + 0.02], hr: [HX, 0, 0], hl: [-HX, 0, 0] }); };
+
     return {
+      'mavebøjninger': { s: [[CR0, 0.7], [CR1, 0.3], [CR1, 0.7]], cam: camLie, legPole: up, armPole: [1, 0.1, 0], mat: 0.05, flat: true },
+      'hofteløft (glute bridge)': { s: [[BR0, 0.7], [BR1, 0.5], [BR1, 0.7]], cam: camLie, legPole: up, mat: 0.05, flat: true },
+      'benløft': { s: [[BL0, 0.9], [BL1, 0.3], [BL1, 1.3]], cam: camLie, mat: 0.15 },
+      'sakse': { s: [[SA1, 0.22], [SA2, 0.22]], cam: camLie, mat: 0.15 },
+      'ben 10 cm over gulvet': { s: [[B10, 1.2], [B10b, 1.2]], cam: camLie, mat: 0.15 },
+      'cykelcrunch (bicycles)': { s: [[bike(1), 0.45], [bike(-1), 0.45]], cam: camLie, legPole: up, armPole: [1, 0.2, 0], mat: 0.1 },
+      'russian twists': { s: [[RT(42), 0.5], [RT(42), 0.15], [RT(-42), 0.5], [RT(-42), 0.15]], cam: { p: [0.5, 2.1, 2.6], t: [0, 0.3, 0.1] }, legPole: up, armPole: [0.3, -1, 0], mat: 0.1 },
+      'v-hold': { s: [[VH, 1.1], [VH2, 1.1]], cam: camLie, armPole: [0.3, -1, 0], mat: 0.1 },
+      'v-ups': { s: [[VU0, 0.5], [VU1, 0.15], [VU1, 0.6]], cam: camLie, armPole: [0.3, -1, 0], mat: 0.05 },
+      'hollow hold': { s: [[HH, 1.2], [HH2, 1.2]], cam: camLie, mat: 0.05 },
+      'hollow rocks': { s: [[HR1, 0.4], [HR2, 0.4]], cam: camLie, mat: 0.05 },
+      'dead bug': { s: [[DB0, 0.55], [DBR, 0.3], [DBR, 0.55], [DB0, 0.55], [DBL, 0.3], [DBL, 0.55]], cam: camLie, legPole: up, mat: 0.05 },
+      'hæl-taps': { s: [[HT(1), 0.45], [HT(-1), 0.45]], cam: { p: [-1.4, 1.6, 2.4], t: [0, 0.25, 0] }, legPole: up, mat: 0.05, flat: true },
+      'omvendt crunch': { s: [[OC0, 0.6], [OC1, 0.2], [OC1, 0.8]], cam: camLie, legPole: up, mat: 0.05 },
+      'toe touch': { s: [[TT0, 0.6], [TT1, 0.2], [TT1, 0.6]], cam: camLie, armPole: [0.3, -1, 0], mat: 0.05 },
+      'liggende knæløft': { s: [[LK0, 0.8], [LK1, 0.4], [LK1, 1.1]], cam: camLie, legPole: up, mat: 0.1 },
+      'vinduesviskere': { s: [[VW(0), 0.7], [VW(58), 0.3], [VW(58), 0.7], [VW(0), 0.7], [VW(-58), 0.3], [VW(-58), 0.7]], cam: { p: [-0.6, 2.4, 2.6], t: [0, 0.3, -0.1] }, mat: 0.05 },
+      'supermans': { s: [[SM0, 0.6], [SM1, 1.2], [SM1, 0.6]], cam: { p: [-3.3, 1.5, 1.3], t: [0, 0.2, 0.15] }, mat: 0.0 },
+      'in-outs (siddende knæ-tuck)': { s: [[IO0, 0.5], [IO1, 0.5]], cam: camLie, legPole: up, armPole: [0, 0, -1], mat: 0.15 },
+      'smal armbøjning': { s: [[NTOP, 0.35], [NTOP, 1.1], [NBOT, 0.12], [NBOT, 0.75]], cam: camSide, armPole: [0.12, 0.25, -1] },
+      'planke med skulderklap': { s: [[TAPB, 0.2], [tap(1), 0.3], [TAPB, 0.25], [tap(-1), 0.3]], cam: { p: [-2.2, 1.3, 2.3], t: [0, 0.3, -0.5] }, armPole: tuck },
+      'plank jacks': { s: [[PJ(FX, 0), 0.14], [PJ(0.2, 0.05), 0.14], [PJ(0.33, 0), 0.14], [PJ(0.2, 0.05), 0.14]], cam: { p: [-2.2, 1.3, 2.3], t: [0, 0.3, -0.5] }, armPole: tuck },
+      'halv burpee': { s: [[stand, 0.3], [crouch, 0.25], [crouch, 0.15], [air1, 0.15], [PTOP, 0.2], [PTOP, 0.3], [air1, 0.15], [crouch, 0.3]], cam: { p: [-4.4, 1.7, 3.4], t: [0, 1.0, -0.6] }, armPole: tuck, legPole: [0, -0.3, 1], flat: true },
       'spraldemænd': { s: [[J0, 0.12], [J1, 0.14], [J2, 0.16], [J1, 0.14]], cam: camF, flat: true, armPole: back },
       'høje knæ': { s: [[run(1, HKo), 0.17], [run(-1, HKo), 0.17]], cam: cam34, armPole: back },
       'spurt på stedet': { s: [[run(1, SPo), 0.12], [run(-1, SPo), 0.12]], cam: cam34, armPole: back },
@@ -142,7 +229,7 @@ const HQ = (() => {
       'burpees': { s: [[stand, 0.3], [crouch, 0.25], [crouch, 0.15], [air1, 0.15], [PTOP, 0.2], [PTOP, 0.45], [PBOT, 0.1], [PBOT, 0.35], [PTOP, 0.15], [air1, 0.15], [crouch, 0.3], [jump, 0.3], [land, 0.3]], cam: { p: [-4.4, 1.7, 3.4], t: [0, 1.0, -0.6] }, armPole: tuck, legPole: [0, -0.3, 1], flat: true },
     };
   }
-  const NAMES = ['armbøjninger', 'squats', 'planke', 'mountain climbers', 'burpees', 'spraldemænd', 'høje knæ', 'spurt på stedet', 'jog', 'stående knæløft (march)', 'squathop', 'tuck jump', 'udfald frem (lunges)', 'springudfald', 'sidesquat', 'sideudfald', 'halv squat', 'fuld squat', 'skaters', 'lige slag', 'hooks', 'uppercuts', 'dybe slag'];
+  const NAMES = ['mavebøjninger', 'hofteløft (glute bridge)', 'benløft', 'sakse', 'ben 10 cm over gulvet', 'cykelcrunch (bicycles)', 'russian twists', 'v-hold', 'v-ups', 'hollow hold', 'hollow rocks', 'dead bug', 'hæl-taps', 'omvendt crunch', 'toe touch', 'liggende knæløft', 'vinduesviskere', 'supermans', 'in-outs (siddende knæ-tuck)', 'smal armbøjning', 'planke med skulderklap', 'plank jacks', 'halv burpee', 'armbøjninger', 'squats', 'planke', 'mountain climbers', 'burpees', 'spraldemænd', 'høje knæ', 'spurt på stedet', 'jog', 'stående knæløft (march)', 'squathop', 'tuck jump', 'udfald frem (lunges)', 'springudfald', 'sidesquat', 'sideudfald', 'halv squat', 'fuld squat', 'skaters', 'lige slag', 'hooks', 'uppercuts', 'dybe slag'];
 
   /* ---------- three.js og modellen ---------- */
   async function load() {
@@ -267,7 +354,7 @@ const HQ = (() => {
   function size() { const cv = document.getElementById('hq-cv'), w = cv.clientWidth, h = cv.clientHeight; if (!w || !h) return; R.renderer.setSize(w, h, false); R.cam.aspect = w / h; R.cam.updateProjectionMatrix(); }
   function frame() { raf = requestAnimationFrame(frame); if (!B) return; const now = performance.now(); tAcc += Math.min(0.1, (now - t0) / 1000) * speed; t0 = now; const t = HQ.paused != null ? HQ.paused : tAcc; poseAt(t); R.ctl.update(); R.renderer.render(R.scene, R.cam); }
   function show(name) {
-    cur = name; const sp = R.EX[name]; B = AN3.build({ s: sp.s }); Object.assign(B, { armPole: sp.armPole, legPole: sp.legPole, flat: sp.flat, raw: sp.s }); R.gloves.forEach(g => { g.visible = !!sp.gloves; }); for (const k in st) delete st[k]; t0 = performance.now(); tAcc = 0;
+    cur = name; const sp = R.EX[name]; B = AN3.build({ s: sp.s }); Object.assign(B, { armPole: sp.armPole, legPole: sp.legPole, flat: sp.flat, raw: sp.s }); R.gloves.forEach(g => { g.visible = !!sp.gloves; }); R.mat.position.z = sp.mat != null ? sp.mat : -0.45; for (const k in st) delete st[k]; t0 = performance.now(); tAcc = 0;
     const f = Math.max(1, 1.15 / (R.cam.aspect || 1)); /* smal skærm: kameraet længere væk, så hele figuren er med */
     R.cam.position.set(...sp.cam.p.map((x, i) => sp.cam.t[i] + (x - sp.cam.t[i]) * f)); R.ctl.target.set(...sp.cam.t); R.ctl.update();
     const e = (typeof OEV === 'function' ? OEV() : []).find(x => x.n.toLowerCase() === name);
