@@ -588,7 +588,7 @@ if (BK.length) {
 /* ---------------------------------------------------------------- EGNE OG TILPASSEDE BLOKKE */
 let BYID = {}, CUSTOM = [], PREF = {};
 const num = (v, lo, hi, d) => { v = Math.round(+v); return isFinite(v) ? clamp(v, lo, hi) : d; };
-const SUBOF = (needs) => needs.includes('dumb') ? 'dumb' : needs.includes('bar') ? 'bar' : needs.includes('ball') ? 'ball' : needs.includes('slide') ? 'slide' : 'legs';
+const SUBOF = (needs) => needs.includes('dumb') ? 'dumb' : needs.includes('bar') ? 'bar' : needs.includes('ball') ? 'ball' : needs.includes('slide') ? 'slide' : needs.includes('trx') ? 'trx' : 'legs';
 /* ---------------------------------------------------------------- ØVELSER: KROPSDEL OG TYPE */
 /* Hver øvelse får en kropsdel og en type ud fra ord i navnet. Det er en tommelfingerregel, ikke en facitliste. */
 const DELE = [['ben', 'Ben'], ['arme', 'Arme og skuldre'], ['ryg', 'Bryst og ryg'], ['mave', 'Mave'], ['krop', 'Hele kroppen']];
@@ -612,10 +612,10 @@ const TYP_KW = [
   ['spring', /jump|hop|spring|frø|frog|pop squat|tuck jump|skater|box|eksplosiv/i],
   ['cardio', /jog|løb|spurt|sprint|høje knæ|hælspark|shuffle|spraldemand|jack|mountain|climber|burpee|hurtige fødder|sjip|slalom|cardio|max tempo|suicide|lynhurtig/i],
 ];
-const EQ_KW = [['dumb', /håndvægt|med vægt|vægte|goblet|curl|kettlebell/i], ['ball', /medicinbold|bold/i], ['bar', /power bar|stang/i], ['slide', /slider/i], ['rope', /sjip/i], ['bag', /sandsæk|på sæk/i]];
+const EQ_KW = [['trx', /\btrx\b/i], ['dumb', /håndvægt|med vægt|vægte|goblet|curl|kettlebell/i], ['ball', /medicinbold|bold/i], ['bar', /power bar|stang/i], ['slide', /slider/i], ['rope', /sjip/i], ['bag', /sandsæk|på sæk/i]];
 function classify(n, kat) {
   const del = (DEL_KW.find(x => x[1].test(n)) || ['krop'])[0], typ = (TYP_KW.find(x => x[1].test(n)) || ['styrke'])[0];
-  const none = /ingen vægt|uden vægt/i.test(n), byKat = { dumb: 'dumb', ball: 'ball', bar: 'bar', slide: 'slide' }[kat];
+  const none = /ingen vægt|uden vægt/i.test(n), byKat = { dumb: 'dumb', ball: 'ball', bar: 'bar', slide: 'slide', trx: 'trx' }[kat];
   const eq = none ? '' : byKat || (EQ_KW.find(x => x[1].test(n)) || [''])[0];
   return { del, typ, eq };
 }
@@ -706,7 +706,7 @@ function setCustom(list, pref) {
 }
 
 /* ---------------------------------------------------------------- GENERATOR */
-const EQUIP = [['plet', 'Plethandsker'], ['bag', 'Sandsæk'], ['dumb', 'Håndvægte'], ['bar', 'Power bar'], ['stool', 'Skammel'], ['ball', 'Medicinbold'], ['rope', 'Sjippetov'], ['slide', 'Slidere'], ['cone', 'Kegler']];
+const EQUIP = [['plet', 'Plethandsker'], ['bag', 'Sandsæk'], ['dumb', 'Håndvægte'], ['bar', 'Power bar'], ['stool', 'Skammel'], ['ball', 'Medicinbold'], ['rope', 'Sjippetov'], ['slide', 'Slidere'], ['trx', 'TRX'], ['cone', 'Kegler']];
 const CATS = { warm: 'Opvarmning', plet: 'Plethandsker', mid: 'Styrke og puls', bag: 'Sandsæk', abs: 'Mave' };
 const ORDER = ['warm', 'plet', 'mid', 'bag', 'abs'];
 /* Kategorier: det, man bygger træningen af. Hver kategori hører til én af de fem gamle sektioner (cat),
@@ -721,12 +721,13 @@ const KATS = [
   { k: 'bar', l: 'r', n: 'Power bar', cat: 'mid', subs: ['bar'], share: .16, u: [] },
   { k: 'ball', l: 'o', n: 'Medicinbold', cat: 'mid', subs: ['ball'], share: .14, u: [] },
   { k: 'slide', l: 's', n: 'Slidere', cat: 'mid', subs: ['slide'], share: .16, u: [] },
+  { k: 'trx', l: 't', n: 'TRX', cat: 'mid', subs: ['trx'], share: .16, u: [['stat', 'Stationer og makker'], ['krop', 'Hele kroppen'], ['over', 'Overkrop og træk'], ['ben', 'Ben og core']] },
   { k: 'mix', l: 'x', n: 'Cirkler og stationer', cat: 'mid', subs: ['mix', 'sjv'], share: .18, u: [] },
   { k: 'abs', l: 'a', n: 'Mave', cat: 'abs', share: .10, u: [['tid', 'Mave på tid'], ['kort', 'Korte finishers']] },
   { k: 'str', l: 'u', n: 'Udstræk', cat: 'abs', share: .07, u: [['str', 'Udstræk']] },
 ];
 const KBY = Object.fromEntries(KATS.map(K => [K.k, K])), KRANK = Object.fromEntries(KATS.map((K, i) => [K.k, i]));
-const SUB2KAT = { legs: 'gulv', dumb: 'dumb', bar: 'bar', ball: 'ball', slide: 'slide', mix: 'mix', sjv: 'mix' };
+const SUB2KAT = { legs: 'gulv', dumb: 'dumb', bar: 'bar', ball: 'ball', slide: 'slide', trx: 'trx', mix: 'mix', sjv: 'mix' };
 /* Mave og udstræk deler cat 'abs', men er to kategorier: udstræk er rutiner med u 'str' (fra nye.js, egne blokke eller SUBK). */
 const isStr = (m) => m.u === 'str' || SUBK[m.id] === 'str';
 const katOf = (m) => m.cat === 'mid' ? (SUB2KAT[m.sub] || 'gulv') : m.cat === 'abs' ? (isStr(m) ? 'str' : 'abs') : m.cat;
@@ -750,8 +751,8 @@ function subOf(m) {
 }
 const subName = (k, u) => u === 'egen' ? 'Egne blokke' : ((KBY[k].u.find(x => x[0] === u) || [])[1] || '');
 const WARM_TYPES = [['auto', 'Vælg for mig'], ['akt', 'Løb + aktiveringsblok'], ['sjip', 'Sjippeprogram'], ['lmh', 'Langsom, middel, hurtig'], ['kon', '30 sek. konstant øvelse'], ['sted', 'Øvelser på stedet'], ['amrap', 'AMRAP']];
-const MID_TYPES = [['auto', 'Vælg for mig'], ['dumb', 'Håndvægte'], ['legs', 'Ben og cardio (uden udstyr)'], ['bar', 'Power bar'], ['ball', 'Medicinbold'], ['slide', 'Slidere'], ['sjv', 'Sjip + håndvægte'], ['none', 'Ingen midterblok']];
-const MID_LABEL = { dumb: 'Håndvægte', legs: 'Ben og cardio', bar: 'Power bar', ball: 'Medicinbold', slide: 'Slidere', sjv: 'Sjip og håndvægte', mix: 'Cirkeltræning' };
+const MID_TYPES = [['auto', 'Vælg for mig'], ['dumb', 'Håndvægte'], ['legs', 'Ben og cardio (uden udstyr)'], ['bar', 'Power bar'], ['ball', 'Medicinbold'], ['slide', 'Slidere'], ['trx', 'TRX'], ['sjv', 'Sjip + håndvægte'], ['none', 'Ingen midterblok']];
+const MID_LABEL = { dumb: 'Håndvægte', legs: 'Ben og cardio', bar: 'Power bar', ball: 'Medicinbold', slide: 'Slidere', trx: 'TRX', sjv: 'Sjip og håndvægte', mix: 'Cirkeltræning' };
 const SEC_BREAK = 120, BLK_BREAK = 45, TOL = 1.0;
 /* Rutiner, der går igen i noterne, trækkes oftere. */
 const WEIGHT0 = { p01: 5, p02: 2.5, p16: 3, p09: 3, p06: 2, p26: 2, p04: 2, p05: 1.5, p07: 1.5, b01: 4, b14: 4, b05: 2.5, b09: 3, b15: 2, b04: 2.5, b10: 2, b16: 2, b02: 2, b17: 1.5, b24: 0.7, m29: 0.35, m30: 0.6, m04: 1.5, m06: 3, m02: 2.5, m01: 2.5, m17: 3, m18: 2.5, m19: 2.5, m12: 3, a03: 2, a01: 2, a07: 2, a02: 1.5 };
@@ -773,10 +774,10 @@ function warmType(r, st) {
   const w = [['akt', 3], ['lmh', 2], ['kon', 2], ['sted', 2], ['amrap', 1]]; if (st.eq.rope && st.D >= 75) w.push(['sjip', 2]); return weighted(r, w);
 }
 function midType(r, st, wt) {
-  const ok = { dumb: st.eq.dumb, legs: true, bar: st.eq.bar, ball: st.eq.ball, slide: st.eq.slide, sjv: st.eq.rope && st.eq.dumb, none: true };
+  const ok = { dumb: st.eq.dumb, legs: true, bar: st.eq.bar, ball: st.eq.ball, slide: st.eq.slide, trx: st.eq.trx, sjv: st.eq.rope && st.eq.dumb, none: true };
   if (st.mid !== 'auto') return ok[st.mid] ? st.mid : 'legs';
   if (wt === 'sjip' && st.D < 75) return 'none';
-  const w = [['legs', 3]]; if (ok.dumb) w.push(['dumb', 4]); if (ok.bar) w.push(['bar', 1.5]); if (ok.ball) w.push(['ball', 1.5]); if (ok.slide) w.push(['slide', 1]); if (ok.sjv && wt !== 'sjip' && st.D >= 90) w.push(['sjv', 0.8]);
+  const w = [['legs', 3]]; if (ok.dumb) w.push(['dumb', 4]); if (ok.bar) w.push(['bar', 1.5]); if (ok.ball) w.push(['ball', 1.5]); if (ok.slide) w.push(['slide', 1]); if (ok.trx) w.push(['trx', 1]); if (ok.sjv && wt !== 'sjip' && st.D >= 90) w.push(['sjv', 0.8]);
   return weighted(r, w);
 }
 

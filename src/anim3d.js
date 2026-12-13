@@ -171,14 +171,14 @@ const AN3 = (() => {
     const pr = proj(B.cam); let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
     const take = (J) => { Object.keys(J).forEach(k => { const v = J[k]; if (v && typeof v.x === 'number' && k !== 'fwd' && k !== 'up' && k !== 'hfwd' && k !== 'right') { const q = pr(v); x0 = Math.min(x0, q.x); x1 = Math.max(x1, q.x); y0 = Math.min(y0, q.y); y1 = Math.max(y1, q.y); } }); };
     const n = 24; for (let j = 0; j < n; j++) { const t = B.tot * j / n; take(solve(at(B.seq, t, B.lift))); if (B.partner) take(solve(at(B.partner.seq, t, B.partner.lift))); }
-    (B.scene || []).forEach(o => { const h = o.t === 'wall' ? 1.9 : o.t === 'bag' ? 1.7 : (o.h || 0.3); [v3(o.x || 0, 0, o.z || 0), v3(o.x || 0, h, o.z || 0)].forEach(v => { const q = pr(v); x0 = Math.min(x0, q.x); x1 = Math.max(x1, q.x); y0 = Math.min(y0, q.y); y1 = Math.max(y1, q.y); }); });
+    (B.scene || []).forEach(o => { const h = o.t === 'wall' ? 1.9 : o.t === 'bag' ? 1.7 : o.t === 'trx' ? (o.h || 2.2) : (o.h || 0.3); [v3(o.x || 0, 0, o.z || 0), v3(o.x || 0, h, o.z || 0)].forEach(v => { const q = pr(v); x0 = Math.min(x0, q.x); x1 = Math.max(x1, q.x); y0 = Math.min(y0, q.y); y1 = Math.max(y1, q.y); }); });
     const fl = pr(v3(0, 0, 0)); y0 = Math.min(y0, fl.y - 0.12);
     B.box = { x0: x0 - 0.18, x1: x1 + 0.18, y0: y0 - 0.05, y1: y1 + 0.15 };
     return B;
   }
 
   /* Farver via CSS-variabler, så mørkt tema kan styre dem. */
-  const C = { body: 'var(--an3-body,#1F2D5C)', r: 'var(--an3-r,#3B6CE8)', l: 'var(--an3-l,#7FB2FF)', far: 'var(--an3-far,#A9B8D8)', eye: 'var(--an3-eye,#FFFFFF)', shadow: 'var(--an3-shadow,rgba(20,30,60,.18))', floor: 'var(--an3-floor,#E9EDF3)', line: 'var(--an3-line,#CFD6E0)', prop: 'var(--an3-prop,#44506B)', cone: 'var(--an3-cone,#F2A93B)', ball: 'var(--an3-ball,#E8743B)', glove: 'var(--an3-glove,#E23B4E)', pad: 'var(--an3-pad,#E23B4E)', partner: 'var(--an3-partner,#9BA7C2)' };
+  const C = { body: 'var(--an3-body,#1F2D5C)', r: 'var(--an3-r,#3B6CE8)', l: 'var(--an3-l,#7FB2FF)', far: 'var(--an3-far,#A9B8D8)', eye: 'var(--an3-eye,#FFFFFF)', shadow: 'var(--an3-shadow,rgba(20,30,60,.18))', floor: 'var(--an3-floor,#E9EDF3)', line: 'var(--an3-line,#CFD6E0)', prop: 'var(--an3-prop,#44506B)', cone: 'var(--an3-cone,#F2A93B)', ball: 'var(--an3-ball,#E8743B)', glove: 'var(--an3-glove,#E23B4E)', pad: 'var(--an3-pad,#E23B4E)', partner: 'var(--an3-partner,#9BA7C2)' , trx: 'var(--an3-trx,#E8B400)'};
 
   function figure(J, P, pr, S, parts, opts) {
     const pal = opts.partner ? { body: C.partner, r: C.partner, l: C.partner } : { body: C.body, r: C.r, l: C.l };
@@ -216,6 +216,13 @@ const AN3 = (() => {
     if (p.includes('gloves') || p.includes('plet')) [J.handR, J.handL].forEach((h, i) => { const E = i ? J.elbL : J.elbR; const q = add(h, mul(norm(sub(h, E)), 0.04)); parts.push({ d: pr(q).d + 0.015, ball: true, A: S(pr(q)), r: p.includes('plet') ? 0.1 : 0.065, col: p.includes('plet') ? C.pad : C.glove, flat: p.includes('plet') }); });
     if (p.includes('slide')) [J.ankR, J.ankL].forEach(a => parts.push({ d: pr(a).d - 0.02, slide: true, A: S(pr(v3(a.x, 0.005, a.z))), col: C.prop }));
     if (p.includes('slidehands')) [J.handR, J.handL].forEach(a => parts.push({ d: pr(a).d - 0.02, slide: true, A: S(pr(v3(a.x, 0.005, a.z))), col: C.prop }));
+    /* TRX: stroppen hænger fra ankeret (scene { t: 'trx', x, z, h }) og deler sig i to håndtag, til hænderne ('trx'), fødderne ('trxfeet') eller kun venstre fod ('trxfootl') */
+    if (p.includes('trx') || p.includes('trxfeet') || p.includes('trxfootl')) {
+      const an = (opts.scene || []).find(o => o.t === 'trx') || { x: 0, z: -0.9, h: 2.2 }, A = v3(an.x || 0, an.h || 2.2, an.z || 0);
+      const ends = p.includes('trxfeet') ? [J.ankR, J.ankL] : p.includes('trxfootl') ? [J.ankL, add(J.ankL, v3(0.04, 0.01, 0))] : [J.handR, J.handL], M = mul(add(ends[0], ends[1]), 0.5), Sp = add(A, mul(sub(M, A), 0.62));
+      parts.push({ d: (pr(A).d + pr(Sp).d) / 2 - 0.05, rope: [S(pr(A)), S(pr(Sp))], col: C.trx, trx: true });
+      ends.forEach(e => { parts.push({ d: (pr(Sp).d + pr(e).d) / 2 - 0.01, rope: [S(pr(Sp)), S(pr(e))], col: C.trx, trx: true }); parts.push({ d: pr(e).d + 0.012, ball: true, A: S(pr(e)), r: 0.035, col: C.trx }); });
+    }
     if (p.includes('rope') && J.rope != null) { /* tovet: en bue fra hånd til hånd, der drejer om en akse mellem hænderne */
       const m = mul(add(J.handR, J.handL), 0.5), ax = norm(sub(J.handR, J.handL)), ang = J.rope * RAD, R = Math.max(0.9, m.y + 0.1);
       let s = ''; const pts = []; for (let i = 0; i <= 16; i++) { const u = -1 + 2 * i / 16, r = R * Math.sqrt(Math.max(0, 1 - u * u)) * 0.95; const dirv = rotAxis(v3(0, -1, 0), ax, ang); const q = add(add(m, mul(ax, u * 0.38)), mul(dirv, r)); pts.push(S(pr(q))); }
@@ -243,11 +250,12 @@ const AN3 = (() => {
         parts.push({ d: pr(v3(x, H / 2, z)).d, raw: q(4, 5, 6, 7, C.line) + q(3, 2, 6, 7, C.prop) + q(1, 2, 6, 5, 'var(--an3-prop2,#5E6B88)'), stool: true }); }
       if (o.t === 'wall') { const a = f(x, -0.8), b = f(x, 0.8), c = S(pr(v3(x, 1.95, 0.8))), d = S(pr(v3(x, 1.95, -0.8))); parts.push({ d: pr(v3(x, 1, 0)).d - 0.5, raw: `<polygon points="${a.x},${a.y} ${b.x},${b.y} ${c.x},${c.y} ${d.x},${d.y}" fill="${C.line}" opacity=".55"/>` }); }
       if (o.t === 'barfloor') { const a = S(pr(v3(x, 0.02, z - 0.55))), b = S(pr(v3(x, 0.02, z + 0.55))); parts.push({ d: pr(v3(x, 0.02, z)).d, raw: `<line x1="${a.x.toFixed(1)}" y1="${a.y.toFixed(1)}" x2="${b.x.toFixed(1)}" y2="${b.y.toFixed(1)}" stroke="${C.prop}" stroke-width="${(sc * 0.035).toFixed(1)}" stroke-linecap="round"/>` }); }
+      if (o.t === 'trx') { const h = o.h || 2.2, a = S(pr(v3(x - 0.22, h, z))), b = S(pr(v3(x + 0.22, h, z))); parts.push({ d: pr(v3(x, h, z)).d - 0.3, raw: `<line x1="${a.x.toFixed(1)}" y1="${a.y.toFixed(1)}" x2="${b.x.toFixed(1)}" y2="${b.y.toFixed(1)}" stroke="${C.prop}" stroke-width="${(sc * 0.05).toFixed(1)}" stroke-linecap="round"/>` }); }
       if (o.t === 'ball') { parts.push({ d: pr(v3(x, 0.12, z)).d, ball: true, A: S(pr(v3(x, 0.12, z))), r: 0.12, col: C.ball }); }
       if (o.t === 'bag') { const a = S(pr(v3(x, 0.5, z))), b = S(pr(v3(x, 1.45, z))), t = S(pr(v3(x, 2.1, z))); parts.push({ d: pr(v3(x, 1, z)).d, raw: `<line x1="${b.x}" y1="${b.y}" x2="${t.x}" y2="${t.y}" stroke="${C.prop}" stroke-width="2"/><line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="${C.prop}" stroke-width="${sc * 0.3}" stroke-linecap="round"/>` }); }
     });
     const tl = ((time % B.tot) + B.tot) % B.tot; B.st = B.st || {}; B.pst = B.pst || {};
-    const J = solve(at(B.seq, time, B.lift), B.st, tl, B.scene); figure(J, null, pr, S, parts, { p: B.p });
+    const J = solve(at(B.seq, time, B.lift), B.st, tl, B.scene); figure(J, null, pr, S, parts, { p: B.p, scene: B.scene });
     let JP = null; if (B.partner) { JP = solve(at(B.partner.seq, time, B.partner.lift), B.pst, ((time % B.partner.tot) + B.partner.tot) % B.partner.tot, B.scene); figure(JP, null, pr, S, parts, { p: B.partner.p, partner: true }); }
     /* skygger under fødder (og hænder i gulvet) */
     [J.ankR, J.ankL, J.handR, J.handL].concat(JP ? [JP.ankR, JP.ankL] : []).forEach(a => { if (a.y > 0.35) return; const g = f(a.x, a.z), k = Math.max(0, 1 - a.y * 2.5); s += `<ellipse cx="${g.x.toFixed(1)}" cy="${g.y.toFixed(1)}" rx="${(sc * 0.13 * (0.6 + 0.4 * k)).toFixed(1)}" ry="${(sc * 0.045 * (0.6 + 0.4 * k)).toFixed(1)}" fill="${C.shadow}" opacity="${(0.35 + 0.65 * k).toFixed(2)}"/>`; });
@@ -259,7 +267,7 @@ const AN3 = (() => {
       if (g.head) { s += `<circle cx="${g.A.x.toFixed(1)}" cy="${g.A.y.toFixed(1)}" r="${(sc * L.headR).toFixed(1)}" fill="${g.col}" opacity="${op}"/>`; g.eyes.forEach(e => { if (e) s += `<circle cx="${e.x.toFixed(1)}" cy="${(e.y - sc * 0.01).toFixed(1)}" r="${(sc * 0.021).toFixed(1)}" fill="${C.eye}"/><circle cx="${e.x.toFixed(1)}" cy="${(e.y - sc * 0.01).toFixed(1)}" r="${(sc * 0.009).toFixed(1)}" fill="#1B2240"/>`; }); return; }
       if (g.ball) { s += g.flat ? `<ellipse cx="${g.A.x.toFixed(1)}" cy="${g.A.y.toFixed(1)}" rx="${(sc * g.r).toFixed(1)}" ry="${(sc * g.r * 0.55).toFixed(1)}" fill="${g.col}"/>` : `<circle cx="${g.A.x.toFixed(1)}" cy="${g.A.y.toFixed(1)}" r="${(sc * g.r).toFixed(1)}" fill="${g.col}"/>`; return; }
       if (g.slide) { s += `<ellipse cx="${g.A.x.toFixed(1)}" cy="${g.A.y.toFixed(1)}" rx="${(sc * 0.14).toFixed(1)}" ry="${(sc * 0.05).toFixed(1)}" fill="${g.col}" opacity=".85"/>`; return; }
-      if (g.rope) { s += `<polyline points="${g.rope.map(q => `${q.x.toFixed(1)},${q.y.toFixed(1)}`).join(' ')}" fill="none" stroke="${g.col}" stroke-width="${Math.max(1.2, sc * 0.012).toFixed(1)}" stroke-linecap="round"/>`; return; }
+      if (g.rope) { s += `<polyline points="${g.rope.map(q => `${q.x.toFixed(1)},${q.y.toFixed(1)}`).join(' ')}" fill="none" stroke="${g.col}" stroke-width="${g.trx ? Math.max(2, sc * 0.022).toFixed(1) : Math.max(1.2, sc * 0.012).toFixed(1)}" stroke-linecap="round"/>`; return; }
       if (g.prop === 'db') { s += `<line x1="${g.A.x.toFixed(1)}" y1="${g.A.y.toFixed(1)}" x2="${g.B.x.toFixed(1)}" y2="${g.B.y.toFixed(1)}" stroke="${g.col}" stroke-width="${(sc * 0.03).toFixed(1)}"/>`; [g.A, g.B].forEach(q => { s += `<circle cx="${q.x.toFixed(1)}" cy="${q.y.toFixed(1)}" r="${(sc * 0.045).toFixed(1)}" fill="${g.col}"/>`; }); return; }
       if (g.prop === 'bar') { s += `<line x1="${g.A.x.toFixed(1)}" y1="${g.A.y.toFixed(1)}" x2="${g.B.x.toFixed(1)}" y2="${g.B.y.toFixed(1)}" stroke="${g.col}" stroke-width="${(sc * 0.035).toFixed(1)}" stroke-linecap="round"/>`; return; }
       s += `<line x1="${g.A.x.toFixed(1)}" y1="${g.A.y.toFixed(1)}" x2="${g.B.x.toFixed(1)}" y2="${g.B.y.toFixed(1)}" stroke="${g.col}" stroke-width="${(sc * g.w).toFixed(1)}" stroke-linecap="round" opacity="${op}"/>`;

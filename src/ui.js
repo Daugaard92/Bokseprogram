@@ -24,7 +24,7 @@ const rng = () => mulberry(Math.floor(Math.random() * 1e9));
 const EQN = Object.fromEntries(EQUIP);
 const inKat = (k) => LIB.filter(m => katOf(m) === k && !m.temp);
 /* Et eksempel på hver rutine, så vælgeren kan vise beskrivelse og varighed. Regnes igen, når biblioteket ændres. */
-const KICO = { warm: 'warm', plet: 'plet', bag: 'bag', gulv: 'gulv', dumb: 'dumb', bar: 'bar', ball: 'ball', slide: 'slide', mix: 'mix', abs: 'abs', str: 'str', stool: 'stool', rope: 'rope', cone: 'cone' };
+const KICO = { warm: 'warm', plet: 'plet', bag: 'bag', gulv: 'gulv', dumb: 'dumb', bar: 'bar', ball: 'ball', slide: 'slide', trx: 'trx', mix: 'mix', abs: 'abs', str: 'str', stool: 'stool', rope: 'rope', cone: 'cone' };
 function ico(k) { return KICO[k] ? `<svg class="ico" aria-hidden="true"><use href="#i-${KICO[k]}"/></svg>` : ''; }
 let BASE = {};
 const calcBase = () => { BASE = Object.fromEntries(LIB.map(m => { const b = build({ mid: m.id, seed: 5, fit: 0 }); return [m.id, { setup: b.inst.setup || '', min: b.secs / 60, inst: b.inst }]; })); };
@@ -228,7 +228,7 @@ function saveTempDef(s, bi, d) {
 /* Finder en tilfældig øvelse af samme slags som plads i (samme kropsdel og type, udstyr som blokken; en sjip-række får en anden sjip-variant). have = navne, der allerede er i blokken. */
 function exPick(b, d, i, have, p) {
   const cur = stepPart(d, i, p), shown = exShown(b, i, p);
-  const want = isSlot(cur) ? slotOf(cur) : oevInfo(shown), kq = { dumb: 'dumb', ball: 'ball', bar: 'bar', slide: 'slide', bag: 'bag', plet: 'plet' }[d.kat], eqs = new Set(['', ...(d.needs || []), ...(kq ? [kq] : [])]), sjip = /sjip/i.test(shown);
+  const want = isSlot(cur) ? slotOf(cur) : oevInfo(shown), kq = { dumb: 'dumb', ball: 'ball', bar: 'bar', slide: 'slide', trx: 'trx', bag: 'bag', plet: 'plet' }[d.kat], eqs = new Set(['', ...(d.needs || []), ...(kq ? [kq] : [])]), sjip = /sjip/i.test(shown);
   /* Slag holder sig til samme udstyr: slag på sæk byttes kun med andre slag på sæk, pletslag med pletslag */
   const ce = want.typ === 'slag' ? (oevInfo(shown).eq || '') : null;
   /* Makkerformat følger med: en øvelse alene byttes med en alene, 2 & 2 med 2 & 2, 3 & 3 med 3 & 3 */
@@ -1063,7 +1063,7 @@ const edGetL = (k) => { const { i, p } = parseKey(k); return stepPart(ED.def, i,
 const edSetL = (k, v) => { const { i, p } = parseKey(k); setStepPart(ED.def, i, p, v); };
 function rowState(i) { const x = edGetL(i); if (!ED.rs[i]) ED.rs[i] = isSlot(x) ? { ...slotOf(x) } : x.trim() ? ((e) => ({ del: e.del, typ: e.typ, fmt: fmtOf(e) }))(oevInfo(x)) : { del: '', typ: '', fmt: '' }; return ED.rs[i]; }
 const fitsRow = (n, r) => { const e = oevInfo(n); return (!r.del || e.del === r.del) && (!r.typ || e.typ === r.typ) && (!r.fmt || fmtOf(e) === r.fmt); };
-function edEqs() { const d = ED.def, kq = { dumb: 'dumb', ball: 'ball', bar: 'bar', slide: 'slide', bag: 'bag', plet: 'plet' }[d.kat]; return new Set(['', ...(d.needs || []), ...(kq ? [kq] : [])]); }
+function edEqs() { const d = ED.def, kq = { dumb: 'dumb', ball: 'ball', bar: 'bar', slide: 'slide', trx: 'trx', bag: 'bag', plet: 'plet' }[d.kat]; return new Set(['', ...(d.needs || []), ...(kq ? [kq] : [])]); }
 /* Overskriftsrække i "Vælg øvelser" (samme gitter som rækkerne) */
 const edHead = (seq) => ED.slim ? `<div class="erow ex head" aria-hidden="true"><span class="n">#</span><span>Kropsdel</span><span>Type</span><span>Format</span><span>Øvelse</span><span class="rb">${seq ? 'Sek. · arbejde/pause' : ''}</span></div>` : '';
 /* Tom række nederst med "+": lægger en ny række til, hvor kropsdel, type og øvelse vælges */
@@ -1169,7 +1169,7 @@ function edEqOpts(cur) {
   return opt('', own.length ? 'Alt udstyr i blokken' : 'Kropsvægt') + (own.length ? opt('kv', 'Kun kropsvægt') + own.map(k => opt(k, 'Kun ' + EQN[k].toLowerCase())).join('') : '') + (rest.length ? `<optgroup label="Andet udstyr">${rest.map(k => opt(k, EQN[k])).join('')}</optgroup>` : '');
 }
 function drawSugg() {
-  const d = ED.def, A = ED.add, toks = A.q.toLowerCase().split(/\s+/).filter(Boolean), kq = { dumb: 'dumb', ball: 'ball', bar: 'bar', slide: 'slide', bag: 'bag', plet: 'plet' }[d.kat];
+  const d = ED.def, A = ED.add, toks = A.q.toLowerCase().split(/\s+/).filter(Boolean), kq = { dumb: 'dumb', ball: 'ball', bar: 'bar', slide: 'slide', trx: 'trx', bag: 'bag', plet: 'plet' }[d.kat];
   const eqs = A.eq === 'kv' ? new Set(['']) : A.eq ? new Set([A.eq]) : new Set(['', ...(d.needs || []), ...(kq ? [kq] : [])]), have = new Set(edList().map(x => (typeof x === 'string' ? x : Array.isArray(x) ? x[1] : x.l || '').toLowerCase()));
   const all = OEV().filter(e => (!A.del || e.del === A.del) && (!A.typ || e.typ === A.typ) && (!A.fmt || fmtOf(e) === A.fmt) && eqs.has(e.eq || '') && !have.has(e.n.toLowerCase()) && toks.every(t => e.n.toLowerCase().includes(t)))
     .sort((a, b) => ((b.kats || []).includes(d.kat) - (a.kats || []).includes(d.kat)) || a.n.localeCompare(b.n, 'da'));

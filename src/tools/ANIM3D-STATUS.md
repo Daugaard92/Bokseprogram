@@ -1,6 +1,6 @@
 # Status for den nye figur (3D-animationer)
 
-Opdateret 2026-11-29. 757 af 757 øvelser i biblioteket har en 3D-animation (100 %). 0 mangler og vises med den gamle figur.
+Opdateret 2026-12-13. 792 af 792 øvelser i biblioteket har en 3D-animation (100 %). 0 mangler og vises med den gamle figur.
 
 Sådan fortsættes: `node src/tools/anim3d-status.js` viser listen. Hjælpeagenter får batches af de manglende (format i `src/tools/ANIM3D.md`), resultatet samles i `src/anim3d-data.js`, og dette dokument opdateres med `--write`.
 
