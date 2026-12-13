@@ -178,10 +178,17 @@ const AN3 = (() => {
   }
 
   /* Farver via CSS-variabler, så mørkt tema kan styre dem. */
-  const C = { body: 'var(--an3-body,#1F2D5C)', r: 'var(--an3-r,#3B6CE8)', l: 'var(--an3-l,#7FB2FF)', far: 'var(--an3-far,#A9B8D8)', eye: 'var(--an3-eye,#FFFFFF)', shadow: 'var(--an3-shadow,rgba(20,30,60,.18))', floor: 'var(--an3-floor,#E9EDF3)', line: 'var(--an3-line,#CFD6E0)', prop: 'var(--an3-prop,#44506B)', cone: 'var(--an3-cone,#F2A93B)', ball: 'var(--an3-ball,#E8743B)', glove: 'var(--an3-glove,#E23B4E)', pad: 'var(--an3-pad,#E23B4E)', partner: 'var(--an3-partner,#9BA7C2)' , trx: 'var(--an3-trx,#E8B400)'};
+  const C = { body: 'var(--an3-body,#1F2D5C)', r: 'var(--an3-r,#3B6CE8)', l: 'var(--an3-l,#7FB2FF)', far: 'var(--an3-far,#A9B8D8)', eye: 'var(--an3-eye,#FFFFFF)', shadow: 'var(--an3-shadow,rgba(20,30,60,.18))', floor: 'var(--an3-floor,#E9EDF3)', line: 'var(--an3-line,#CFD6E0)', prop: 'var(--an3-prop,#44506B)', cone: 'var(--an3-cone,#F2A93B)', ball: 'var(--an3-ball,#E8743B)', glove: 'var(--an3-glove,#E23B4E)', pad: 'var(--an3-pad,#E23B4E)', partner: 'var(--an3-partner,#9BA7C2)' , trx: 'var(--an3-trx,#E8B400)',
+    /* personen: hud, T-shirt, shorts, sokker, sko og hår; højre side lidt lysere end venstre, så siderne kan skelnes */
+    skin: 'var(--an3-skin,#EDBE96)', skin2: 'var(--an3-skin2,#D29E78)', shirt: 'var(--an3-shirt,#2F5BD8)', shirt2: 'var(--an3-shirt2,#2447AE)',
+    shorts: 'var(--an3-shorts,#1C1D22)', shorts2: 'var(--an3-shorts2,#131418)', sock: 'var(--an3-sock,#F2F2F2)', shoe: 'var(--an3-shoe,#2B2F3A)', shoe2: 'var(--an3-shoe2,#20232C)',
+    hair: 'var(--an3-hair,#4A2E1C)', face: 'var(--an3-face,#3A2418)', pshirt: 'var(--an3-pshirt,#C8413B)', pshirt2: 'var(--an3-pshirt2,#A5322D)', stripe: 'var(--an3-stripe,#F2F2F2)' };
 
   function figure(J, P, pr, S, parts, opts) {
     const pal = opts.partner ? { body: C.partner, r: C.partner, l: C.partner } : { body: C.body, r: C.r, l: C.l };
+    /* tøj og hud pr. side (R lysere end L); makkeren får rød T-shirt */
+    const T = (side) => ({ skin: side ? C.skin : C.skin2, shirt: opts.partner ? (side ? C.pshirt : C.pshirt2) : (side ? C.shirt : C.shirt2), shorts: side ? C.shorts : C.shorts2, shoe: side ? C.shoe : C.shoe2 });
+    const at = (a, b, k) => add(a, mul(sub(b, a), k));
     const seg = (a, b, w, col, kind) => { const A = S(pr(a)), Bp = S(pr(b)); parts.push({ d: (pr(a).d + pr(b).d) / 2, w, col, A, B: Bp, kind, part: opts.partner }); };
     /* Fod: sål fra hæl til tå, vrist fra anklen ned mod tæerne, og fire tæer forrest. Retningerne regnes i rummet, så foden følger anklen. */
     const footShape = (ank, knee, toe, heel, col, sg) => {
@@ -196,11 +203,22 @@ const AN3 = (() => {
       [-0.027, -0.009, 0.009, 0.027].forEach(k => { const b = add(base, mul(hs, k)), e = add(add(b, mul(hd, k === -0.027 || k === 0.027 ? 0.045 : 0.055)), mul(hs, k * 0.4)); seg(b, e, 0.024, col); });
       const tb = add(wrist, mul(hd, 0.012)); seg(tb, add(add(tb, mul(hd, 0.035)), mul(hs, 0.055 * sg)), 0.026, col);
     };
-    seg(J.hipR, J.kneeR, 0.085, pal.r); seg(J.kneeR, J.ankR, 0.075, pal.r); footShape(J.ankR, J.kneeR, J.toeR, J.heelR, pal.r, 1);
-    seg(J.hipL, J.kneeL, 0.085, pal.l); seg(J.kneeL, J.ankL, 0.075, pal.l); footShape(J.ankL, J.kneeL, J.toeL, J.heelL, pal.l, -1);
-    seg(J.shR, J.elbR, 0.07, pal.r); seg(J.elbR, J.handR, 0.06, pal.r); handShape(J.handR, J.fingR, pal.r, 1); seg(J.shL, J.elbL, 0.07, pal.l); seg(J.elbL, J.handL, 0.06, pal.l); handShape(J.handL, J.fingL, pal.l, -1);
-    seg(J.pelvis, J.neck, 0.19, pal.body, 'torso'); seg(J.hipL, J.hipR, 0.13, pal.body); seg(J.shL, J.shR, 0.12, pal.body);
-    const hp = pr(J.head); parts.push({ head: true, d: hp.d, A: S(hp), col: pal.body, part: opts.partner, eyes: [-1, 1].map(k => { const side = cross(J.up, J.hfwd); const e = pr(add(add(J.head, mul(J.hfwd, L.headR * 0.78)), mul(side, k * L.headR * 0.42))); return e.d >= hp.d - 0.02 ? S(e) : null; }) });
+    /* ben: shorts til lidt over knæet, bart skinneben, kort hvid sok og sko */
+    [[J.hipR, J.kneeR, J.ankR, J.toeR, J.heelR, T(1), 1], [J.hipL, J.kneeL, J.ankL, J.toeL, J.heelL, T(0), -1]].forEach(([hip, knee, ank, toe, heel, c, sg]) => {
+      const sh = at(hip, knee, 0.66); seg(at(hip, knee, 0.6), knee, 0.092, c.skin); seg(knee, at(knee, ank, 0.45), 0.088, c.skin); seg(at(knee, ank, 0.4), ank, 0.066, c.skin); seg(hip, sh, 0.128, c.shorts);
+      seg(at(knee, ank, 0.86), ank, 0.072, C.sock); footShape(ank, knee, toe, heel, c.shoe, sg);
+    });
+    /* arme: kort ærme, bar underarm og hånd */
+    [[J.shR, J.elbR, J.handR, J.fingR, T(1), 1], [J.shL, J.elbL, J.handL, J.fingL, T(0), -1]].forEach(([s0, elb, hand, fing, c, sg]) => {
+      seg(at(s0, elb, 0.4), elb, 0.074, c.skin); seg(s0, at(s0, elb, 0.5), 0.1, c.shirt); seg(elb, at(elb, hand, 0.5), 0.068, c.skin); seg(at(elb, hand, 0.45), hand, 0.054, c.skin); handShape(hand, fing, c.skin, sg);
+    });
+    /* krop: shorts om hoften, T-shirt fra taljen til skuldrene, hals */
+    const waist = at(J.pelvis, J.neck, 0.2), tsh = T(1), tsl = T(0);
+    seg(J.hipL, J.hipR, 0.17, tsh.shorts); seg(J.pelvis, waist, 0.22, tsh.shorts, 'torso');
+    seg(at(J.pelvis, J.neck, 0.16), at(J.pelvis, J.neck, 0.5), 0.22, tsh.shirt, 'torso'); seg(at(J.pelvis, J.neck, 0.45), at(J.pelvis, J.neck, 0.84), 0.25, tsh.shirt, 'torso'); seg(J.shL, J.shR, 0.15, tsl.shirt);
+    seg(J.neck, at(J.neck, J.head, 0.55), 0.065, tsl.skin);
+    const hp = pr(J.head), hairC = add(add(J.head, mul(J.hfwd, -L.headR * 0.22)), mul(J.up, L.headR * 0.2));
+    parts.push({ head: true, d: hp.d, A: S(hp), H: S(pr(hairC)), hairFront: pr(hairC).d > hp.d, col: tsh.skin, part: opts.partner, eyes: [-1, 1].map(k => { const side = cross(J.up, J.hfwd); const e = pr(add(add(add(J.head, mul(J.hfwd, L.headR * 0.86)), mul(side, k * L.headR * 0.36)), mul(J.up, L.headR * 0.05))); return e.d >= hp.d - 0.02 ? S(e) : null; }) });
     /* rekvisitter i hænderne og under fødderne */
     const p = opts.p ? (Array.isArray(opts.p) ? opts.p : [opts.p]) : [];
     const dumb = (h, dir) => { const a = add(h, mul(dir, 0.09)), b = add(h, mul(dir, -0.09)); const A = S(pr(a)), Bq = S(pr(b)); parts.push({ d: pr(h).d + 0.01, prop: 'db', A, B: Bq, col: C.prop }); };
@@ -264,8 +282,11 @@ const AN3 = (() => {
     const ds = parts.filter(p => !p.raw).map(p => p.d), dmin = Math.min(...ds), dmax = Math.max(...ds);
     parts.forEach(g => {
       if (g.raw) { s += g.raw; return; }
-      const far = dmax > dmin ? 1 - (g.d - dmin) / (dmax - dmin) : 0, op = g.part ? 0.9 : (1 - 0.28 * far).toFixed(2);
-      if (g.head) { s += `<circle cx="${g.A.x.toFixed(1)}" cy="${g.A.y.toFixed(1)}" r="${(sc * L.headR).toFixed(1)}" fill="${g.col}" opacity="${op}"/>`; g.eyes.forEach(e => { if (e) s += `<circle cx="${e.x.toFixed(1)}" cy="${(e.y - sc * 0.01).toFixed(1)}" r="${(sc * 0.021).toFixed(1)}" fill="${C.eye}"/><circle cx="${e.x.toFixed(1)}" cy="${(e.y - sc * 0.01).toFixed(1)}" r="${(sc * 0.009).toFixed(1)}" fill="#1B2240"/>`; }); return; }
+      const far = dmax > dmin ? 1 - (g.d - dmin) / (dmax - dmin) : 0, op = g.part ? 0.92 : 1; /* tøjet er uigennemsigtigt; dybden ses af lys/mørk side */
+      if (g.head) { /* hoved: ansigt i hudfarve med hår som en kalot bagtil og foroven; set bagfra dækker håret det meste */
+        const R = sc * L.headR, face = `<circle cx="${g.A.x.toFixed(1)}" cy="${g.A.y.toFixed(1)}" r="${R.toFixed(1)}" fill="${g.col}"/>`, hair = `<circle cx="${g.H.x.toFixed(1)}" cy="${g.H.y.toFixed(1)}" r="${(R * 0.97).toFixed(1)}" fill="${C.hair}"/>`;
+        s += g.hairFront ? face + hair : hair + face;
+        g.eyes.forEach(e => { if (e && !g.hairFront) s += `<circle cx="${e.x.toFixed(1)}" cy="${e.y.toFixed(1)}" r="${(sc * 0.012).toFixed(1)}" fill="${C.face}"/>`; }); return; }
       if (g.ball) { s += g.flat ? `<ellipse cx="${g.A.x.toFixed(1)}" cy="${g.A.y.toFixed(1)}" rx="${(sc * g.r).toFixed(1)}" ry="${(sc * g.r * 0.55).toFixed(1)}" fill="${g.col}"/>` : `<circle cx="${g.A.x.toFixed(1)}" cy="${g.A.y.toFixed(1)}" r="${(sc * g.r).toFixed(1)}" fill="${g.col}"/>`; return; }
       if (g.slide) { s += `<ellipse cx="${g.A.x.toFixed(1)}" cy="${g.A.y.toFixed(1)}" rx="${(sc * 0.14).toFixed(1)}" ry="${(sc * 0.05).toFixed(1)}" fill="${g.col}" opacity=".85"/>`; return; }
       if (g.rope) { s += `<polyline points="${g.rope.map(q => `${q.x.toFixed(1)},${q.y.toFixed(1)}`).join(' ')}" fill="none" stroke="${g.col}" stroke-width="${g.trx ? Math.max(2, sc * 0.022).toFixed(1) : Math.max(1.2, sc * 0.012).toFixed(1)}" stroke-linecap="round"/>`; return; }
