@@ -429,7 +429,8 @@ canvas.fig3d{display:block;margin:0 auto}
 
 /* Øvelsesbibliotek */
 .subtabs{align-self:flex-start}
-.ov-f{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.ov-f{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
+.et.hqt{background:var(--fit);color:#0D0D0D;border:0;font:inherit;font-weight:700;cursor:pointer}
 .ov-f .wide{grid-column:1 / -1;max-width:420px}
 .ov-bar{position:sticky;top:0;z-index:5;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding:10px 14px;border-radius:12px;background:var(--wash);min-height:52px}
 .ov-bar select{width:auto;max-width:100%}
@@ -8135,7 +8136,7 @@ if (!DURS.includes(st.D)) st.D = 90;
 const ui = Object.assign({ compact: window.innerWidth < 700 }, LS.get('ui', {}));
 let saved = LS.get('saved', []), deleted = LS.get('deleted', []), hist = LS.get('hist', []), histT = LS.get('histT', 0), draftT = LS.get('draftT', 0), draftFrom = '';
 let custom = LS.get('custom', []), pref = LS.get('pref', {}), customT = LS.get('customT', 0), ovx = LS.get('ovx', {});
-let libView = 'rut', OVF = { q: '', del: '', typ: '', eq: 'x', fmt: '', kat: '', src: '' }, ovSel = new Set(), ovEdit = null;
+let libView = 'rut', OVF = { q: '', del: '', typ: '', eq: 'x', fmt: '', kat: '', src: '', hq: '' }, ovSel = new Set(), ovEdit = null;
 let prog = null, prevIds = new Set(), titleEdited = false, undoState = null, draft = null, view = 'prog', libQ = '', warmOpen = false;
 const ctx = () => ({ avoid: st.avoid, prev: prevIds, hist: new Set(hist.flat()) });
 const idsOf = (p) => p ? p.sections.flatMap(s => s.blocks.map(b => b.mid)) : [];
@@ -9033,12 +9034,13 @@ function ovShell() {
   <div><label class="lab" for="ov-eq">Udstyr</label><select id="ov-eq" data-ovf="eq"><option value="x">Alt</option>${EQL.map(([k, n]) => `<option value="${k}" ${OVF.eq === k ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
   <div><label class="lab" for="ov-fmt">Format</label><select id="ov-fmt" data-ovf="fmt"><option value="">Alle</option>${FMT.map(([k, n]) => `<option value="${k}" ${OVF.fmt === k ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
   <div><label class="lab" for="ov-kat">Passer til</label><select id="ov-kat" data-ovf="kat"><option value="">Alle kategorier</option>${KATS.map(K => `<option value="${K.k}" ${OVF.kat === K.k ? 'selected' : ''}>${esc(K.n)}</option>`).join('')}</select></div>
+  <div><label class="lab" for="ov-hq">3D-figur</label><select id="ov-hq" data-ovf="hq"><option value="">Alle øvelser</option><option value="1" ${OVF.hq ? 'selected' : ''}>Kun de nye (${HQ.NAMES.length})</option></select></div>
 </div>
   <div class="ov-bar" id="ov-bar"></div><div id="ov-list"></div>`;
 }
 function ovHit() {
   const toks = OVF.q.toLowerCase().split(/\s+/).filter(Boolean);
-  return OEV().filter(e => (!OVF.del || e.del === OVF.del) && (!OVF.typ || e.typ === OVF.typ) && (OVF.eq === 'x' || e.eq === OVF.eq) && (!OVF.fmt || fmtOf(e) === OVF.fmt) && (!OVF.kat || (e.kats || []).includes(OVF.kat)) && toks.every(t => (e.n + ' ' + (e.desc || '')).toLowerCase().includes(t)));
+  return OEV().filter(e => (!OVF.del || e.del === OVF.del) && (!OVF.typ || e.typ === OVF.typ) && (OVF.eq === 'x' || e.eq === OVF.eq) && (!OVF.fmt || fmtOf(e) === OVF.fmt) && (!OVF.kat || (e.kats || []).includes(OVF.kat)) && (!OVF.hq || HQ.NAMES.includes(e.n.toLowerCase())) && toks.every(t => (e.n + ' ' + (e.desc || '')).toLowerCase().includes(t)));
 }
 function drawOvBar() {
   const n = ovSel.size, iv = prog.sections.flatMap((s, si) => s.blocks.map((b, bi) => ({ s, si, bi, b })));
@@ -9064,7 +9066,7 @@ function drawOvList() {
   [hit.slice().sort((a, b) => a.n.localeCompare(b.n, 'da'))].forEach((g) => { if (!g.length) return;
     h += `<section class="sec c-mid"><header class="sec-h"><h3>Alle øvelser, alfabetisk</h3><span class="count">${g.length} øvelser</span></header>`;
     h += g.map(e => { const k = ovKey(e.n), sel = ovSel.has(e.n), tags = [DELN[e.del], TYPN[e.typ], e.niv ? ['', 'Let', 'Mellem', 'Svær'][e.niv] : '', e.eq ? EQN[e.eq] : 'Kropsvægt', e.mak ? FMTN[fmtOf(e)] : ''].filter(Boolean);
-      return `<div class="ovrow" data-ovk="${esc(k)}"><input type="checkbox" id="ov-${esc(k)}" data-ovsel="${esc(e.n)}" ${sel ? 'checked' : ''} aria-label="Vælg ${esc(e.n)}"><div class="lname"><label for="ov-${esc(k)}"><b data-ex="${esc(e.n)}">${esc(e.n)}</b></label><span class="ex-tags">${tags.map(t => `<span class="et">${esc(t)}</span>`).join('')}${(e.kats || []).map(x => `<span class="et kt">${esc(KBY[x] ? KBY[x].n : x)}</span>`).join('')}</span>${e.desc ? `<span class="meta">${esc(e.desc)}</span>` : ''}<span class="meta">${esc(ovSrc(e))}${e.ret && !e.egen ? 'rettet af dig' : ''}</span>${ovEdit === k ? ovForm(e) : ''}</div><div class="lacts">${playBtn(e.n)}<button class="btn sm" type="button" data-ov="edit">Ret</button></div></div>`; }).join('');
+      return `<div class="ovrow" data-ovk="${esc(k)}"><input type="checkbox" id="ov-${esc(k)}" data-ovsel="${esc(e.n)}" ${sel ? 'checked' : ''} aria-label="Vælg ${esc(e.n)}"><div class="lname"><label for="ov-${esc(k)}"><b data-ex="${esc(e.n)}">${esc(e.n)}</b></label><span class="ex-tags">${HQ.NAMES.includes(e.n.toLowerCase()) ? `<button class="et hqt" type="button" data-hqopen="${esc(e.n.toLowerCase())}">Ny 3D-figur ▶</button>` : ''}${tags.map(t => `<span class="et">${esc(t)}</span>`).join('')}${(e.kats || []).map(x => `<span class="et kt">${esc(KBY[x] ? KBY[x].n : x)}</span>`).join('')}</span>${e.desc ? `<span class="meta">${esc(e.desc)}</span>` : ''}<span class="meta">${esc(ovSrc(e))}${e.ret && !e.egen ? 'rettet af dig' : ''}</span>${ovEdit === k ? ovForm(e) : ''}</div><div class="lacts">${playBtn(e.n)}<button class="btn sm" type="button" data-ov="edit">Ret</button></div></div>`; }).join('');
     h += '</section>';
   });
   if (!hit.length) h += '<p class="empty">Ingen øvelser passer til søgningen.</p>';
