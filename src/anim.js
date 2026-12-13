@@ -361,7 +361,7 @@ function demoShow(n, anchorEl) {
   if (x < 8) { x = Math.max(8, Math.min(vw - bw - 8, r.left)); y = r.bottom + 8 + bh > vh ? r.top - bh - 8 : r.bottom + 8; } else y = r.top + r.height / 2 - bh / 2;
   y = Math.max(8, Math.min(vh - bh - 8, y)); box.style.left = x + 'px'; box.style.top = y + 'px';
   if (reduceMotion()) { DEMO.holder.innerHTML = [0, .3, .6].map(f => anSvg(B, B.tot * f, 110, 90)).join(''); return; }
-  if (!DEMO.raf) { const loop = (now) => { if (box.hidden) { DEMO.raf = 0; return; } DEMO.holder.innerHTML = anSvg(DEMO.B, (now - DEMO.t0) / 1000); DEMO.raf = requestAnimationFrame(loop); }; DEMO.raf = requestAnimationFrame(loop); }
+  if (!DEMO.raf) { const loop = (now) => { if (box.hidden) { DEMO.raf = 0; return; } anPut(DEMO.holder, DEMO.B, (now - DEMO.t0) / 1000); DEMO.raf = requestAnimationFrame(loop); }; DEMO.raf = requestAnimationFrame(loop); }
 }
 /* Hover-vindue for en RUTINE: hvad den går ud på (opsætning, tid, øvelserne) og tre små animationer af de første øvelser. */
 const RDEMO = { id: null, el: null, raf: 0, t0: 0, Bs: [], holders: [] };
@@ -382,7 +382,7 @@ function rutShow(id, anchorEl) {
   if (x < 8) { x = Math.max(8, Math.min(vw - bw - 8, r.left)); y = r.bottom + 8 + bh > vh ? r.top - bh - 8 : r.bottom + 8; } else y = r.top + r.height / 2 - bh / 2;
   y = Math.max(8, Math.min(vh - bh - 8, y)); box.style.left = x + 'px'; box.style.top = y + 'px';
   if (reduceMotion()) { RDEMO.holders.forEach((h, i) => { h.innerHTML = anSvg(RDEMO.Bs[i], RDEMO.Bs[i].tot * 0.3, 150, 110); }); return; }
-  if (!RDEMO.raf) { const loop = (now) => { if (box.hidden) { RDEMO.raf = 0; return; } const tt = (now - RDEMO.t0) / 1000; RDEMO.holders.forEach((h, i) => { h.innerHTML = anSvg(RDEMO.Bs[i], tt, 150, 110); }); if (RDEMO.scene && RDEMO.scene.paths.length) { const sv = SK.svg(RDEMO.scene, tt, 356); RDEMO.mapSvg.outerHTML = sv; RDEMO.mapSvg = RDEMO.map.firstChild; } RDEMO.raf = requestAnimationFrame(loop); }; RDEMO.raf = requestAnimationFrame(loop); }
+  if (!RDEMO.raf) { const loop = (now) => { if (box.hidden) { RDEMO.raf = 0; return; } const tt = (now - RDEMO.t0) / 1000; RDEMO.holders.forEach((h, i) => { anPut(h, RDEMO.Bs[i], tt, 150, 110); }); if (RDEMO.scene && RDEMO.scene.paths.length) { const sv = SK.svg(RDEMO.scene, tt, 356); RDEMO.mapSvg.outerHTML = sv; RDEMO.mapSvg = RDEMO.map.firstChild; } RDEMO.raf = requestAnimationFrame(loop); }; RDEMO.raf = requestAnimationFrame(loop); }
 }
 function rutHide() { const box = document.getElementById('rdemo'); if (box) box.hidden = true; RDEMO.el = null; RDEMO.id = null; }
 document.addEventListener('mouseover', (e) => { const t = e.target.closest && e.target.closest('[data-rut]'); if (t) rutShow(t.dataset.rut, t); else if (RDEMO.el && !e.target.closest('#rdemo')) rutHide(); });

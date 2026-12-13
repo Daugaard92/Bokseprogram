@@ -63,6 +63,8 @@ $('rand').addEventListener('change', (e) => {
 $('rand').addEventListener('submit', (e) => { e.preventDefault(); randomProgram(); });
 $('btn-random').addEventListener('click', randomProgram);
 $('btn-fill').addEventListener('click', fillRest);
+$('fig3d').checked = FIG3D.on; $('fig3d').addEventListener('change', (e) => { FIG3D.on = e.target.checked; toast(FIG3D.on ? '3D-figuren er slået til. Hold musen over en øvelse for at se den.' : 'Den tegnede figur bruges igen.'); });
+if (FIG3D.on) setTimeout(() => FIG3D.load(), 1500); /* hentes i baggrunden, så den er klar, når man holder musen over en øvelse */
 $('btn-fillrand').addEventListener('click', fillRandom);
 $('btn-clear').addEventListener('click', clearProgram);
 $('btn-run').addEventListener('click', () => openTimer(null));
@@ -793,7 +795,7 @@ const TA = { key: null, raf: 0 };
 function timerAnim(k) {
   const el = $('t-anim'); if (!el) return; if (k === TA.key) return; TA.key = k; el.hidden = !k; if (!k) return;
   if (reduceMotion()) { el.innerHTML = anSvg(k, 0, 220, 170); return; }
-  if (!TA.raf) { const t0 = performance.now(), loop = (now) => { if ($('timer').hidden || !TA.key) { TA.raf = 0; return; } el.innerHTML = anSvg(TA.key, (now - t0) / 1000, 220, 170); TA.raf = requestAnimationFrame(loop); }; TA.raf = requestAnimationFrame(loop); }
+  if (!TA.raf) { const t0 = performance.now(), loop = (now) => { if ($('timer').hidden || !TA.key) { TA.raf = 0; return; } anPut(el, TA.key, (now - t0) / 1000, 220, 170); TA.raf = requestAnimationFrame(loop); }; TA.raf = requestAnimationFrame(loop); }
 }
 function closeTimer() { TA.key = null; pause(); $('timer').hidden = true; document.body.style.overflow = ''; }
 async function play() {
