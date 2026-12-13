@@ -207,6 +207,7 @@ const AN3 = (() => {
     const hdir = (hand, elb) => norm(cross(sub(hand, elb), J.up)); /* håndvægten ligger på tværs af underarmen */
     if (p.includes('db') || p.includes('dbr')) dumb(J.handR, hdir(J.handR, J.elbR)); if (p.includes('db') || p.includes('dbl')) dumb(J.handL, hdir(J.handL, J.elbL));
     if (p.includes('db1')) { const m = mul(add(J.handR, J.handL), 0.5); dumb(m, norm(sub(J.handR, J.handL))); }
+    if (p.includes('kbr')) parts.push({ d: pr(J.handR).d + 0.01, ball: true, A: S(pr(add(J.handR, v3(0, -0.1, 0)))), r: 0.085, col: C.prop });
     if (p.includes('kb')) { const m = mul(add(J.handR, J.handL), 0.5); parts.push({ d: pr(m).d + 0.01, ball: true, A: S(pr(add(m, v3(0, -0.09, 0)))), r: 0.085, col: C.prop }); }
     if (p.includes('bar')) { const d = norm(sub(J.handR, J.handL)), a = add(J.handR, mul(d, 0.45)), b = add(J.handL, mul(d, -0.45)); parts.push({ d: (pr(a).d + pr(b).d) / 2 + 0.01, prop: 'bar', A: S(pr(a)), B: S(pr(b)), col: C.prop }); }
     if (p.includes('ball')) { const m = mul(add(J.handR, J.handL), 0.5); parts.push({ d: pr(m).d + 0.01, ball: true, A: S(pr(m)), r: 0.12, col: C.ball }); }

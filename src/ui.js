@@ -24,7 +24,7 @@ const rng = () => mulberry(Math.floor(Math.random() * 1e9));
 const EQN = Object.fromEntries(EQUIP);
 const inKat = (k) => LIB.filter(m => katOf(m) === k && !m.temp);
 /* Et eksempel på hver rutine, så vælgeren kan vise beskrivelse og varighed. Regnes igen, når biblioteket ændres. */
-const KICO = { warm: 'warm', plet: 'plet', bag: 'bag', gulv: 'gulv', dumb: 'dumb', bar: 'bar', ball: 'ball', slide: 'slide', trx: 'trx', mix: 'mix', abs: 'abs', str: 'str', stool: 'stool', rope: 'rope', cone: 'cone' };
+const KICO = { warm: 'warm', plet: 'plet', bag: 'bag', gulv: 'gulv', dumb: 'dumb', bar: 'bar', ball: 'ball', slide: 'slide', trx: 'trx', kb: 'kb', mix: 'mix', abs: 'abs', str: 'str', stool: 'stool', rope: 'rope', cone: 'cone' };
 function ico(k) { return KICO[k] ? `<svg class="ico" aria-hidden="true"><use href="#i-${KICO[k]}"/></svg>` : ''; }
 let BASE = {};
 const calcBase = () => { BASE = Object.fromEntries(LIB.map(m => { const b = build({ mid: m.id, seed: 5, fit: 0 }); return [m.id, { setup: b.inst.setup || '', min: b.secs / 60, inst: b.inst }]; })); };

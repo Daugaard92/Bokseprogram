@@ -404,6 +404,19 @@ add({ id: 'm29', cat: 'mid', sub: 'mix', needs: ['dumb', 'bag', 'bar'], name: 'C
   g.forEach((st, gi) => st.forEach((x, i) => { segs.push(seg('Station ' + (i + 1), 45, 'w', `Omgang ${gi + 1} af 2`)); if (!(gi === 1 && i === 3)) segs.push(seg(i === 3 ? 'Pause, nye øvelser' : 'Rotér', i === 3 ? 30 : 15, 'r')); }));
   return { setup: 'Fire stationer. 45 sek. aktiv og 15 sek. til at rotere. Anden omgang har nye øvelser på hver station.', timing: '45 sek. aktiv / 15 sek. pause', view: { t: 'groups', groups: g.map((st, i) => ({ h: `Omgang ${i + 1}`, items: st })) }, segs };
 } });
+/* Cirkeltræning i grupper á fire: fire stationer med tre øvelser hver. Alle grupper arbejder samtidig, hver på sin station,
+   tager øvelse 1, 2 og 3 og roterer så. Til udstyr, der kun findes i fire eksemplarer (kettlebells, TRX). */
+function CIRK4(id, name, needs, stations, extra) {
+  add({ id, cat: 'mid', sub: 'mix', needs, name, grp: 'Stationer', make() {
+    const segs = [];
+    for (let r = 0; r < 4; r++) { for (let j = 0; j < 3; j++) { segs.push(seg(`Runde ${r + 1}: øvelse ${j + 1}`, 50, 'w', `Hver gruppe tager øvelse ${j + 1} på sin station`)); if (j < 2) segs.push(seg('Skift øvelse', 10, 's')); } if (r < 3) segs.push(seg('Rotér til næste station', 30, 'r')); }
+    return { setup: `Del holdet i grupper á fire, én gruppe pr. station. Hver station har tre øvelser à 50 sek.; derefter roterer alle grupper én station videre, til alle har været rundt. ${extra} Er I flere end 16, så lav to af gulvstationerne.`,
+      timing: '50 sek. pr. øvelse · 3 øvelser · 4 stationer', view: { t: 'groups', groups: stations.map(([h, items], i) => ({ h: `Station ${i + 1}: ${h}`, items })) }, segs };
+  } });
+}
+CIRK4('m236', 'Kettlebell-cirkel, grupper á 4', ['kb'], [['Kettlebells', ['Kettlebell-sving', 'Goblet squat med kettlebell', 'Etarms kettlebell-roning']], ['Gulv', ['Burpees', 'Mountain climbers', 'Spraldemænd']], ['Skyggeboks', ['Skyggeboksning', 'Hooks', 'Uppercuts']], ['Mave', ['Planke', 'Russian twists', 'Sakse']]], 'Fire kettlebells er nok: én til hver i gruppen ved kettlebell-stationen.');
+CIRK4('m237', 'Kettlebells og sandsæk, grupper á 4', ['kb', 'bag'], [['Kettlebells', ['Kettlebell clean og pres', 'Kettlebell-dødløft', 'Kettlebell-halo']], ['Sandsæk', ['Lige slag på sæk', 'Hooks på sæk', 'Spurt på sæk']], ['Gulv', ['Armbøjninger', 'Squathop', 'Udfald frem (lunges)']], ['Mave', ['Mavebøjninger', 'Hollow hold', 'Russian twist med kettlebell']]], 'Ved sækken deler to og to én sæk. Russian twist på mavestationen kan laves uden kettlebell, hvis de er i brug.');
+CIRK4('m238', 'TRX og kettlebells, grupper á 4', ['kb', 'trx'], [['TRX', ['TRX-roning', 'TRX-brystpres', 'TRX-squat']], ['Kettlebells', ['Kettlebell-sving', 'Kettlebell-thruster', 'Bagudfald med kettlebell']], ['Gulv', ['Burpees', 'Mountain climbers', 'Squathop']], ['Mave', ['Planke', 'Hollow hold', 'Russian twists']]], 'Fire TRX og fire kettlebells: én til hver i gruppen på de to stationer.');
 IV({ id: 'm30', cat: 'mid', sub: 'legs', fam: 'fin', name: 'Dødens 3 minutter', grp: 'Alle', work: 15, rest: 5, setup: 'Finisher. 5 sek. til skift, ingen rigtig pause.', items: ['Air punches, max tempo', 'Jump squats', 'Hurtige lige slag (med vægte, hvis I har dem)', 'Pop squats', 'Sprint på stedet', 'Burpee', 'Mountain climbers, max tempo', 'Hollow rocks', 'Spraldemand airborne'] });
 
 /* ---------------------------------------------------------------- SANDSÆK */
@@ -612,7 +625,7 @@ const TYP_KW = [
   ['spring', /jump|hop|spring|frø|frog|pop squat|tuck jump|skater|box|eksplosiv/i],
   ['cardio', /jog|løb|spurt|sprint|høje knæ|hælspark|shuffle|spraldemand|jack|mountain|climber|burpee|hurtige fødder|sjip|slalom|cardio|max tempo|suicide|lynhurtig/i],
 ];
-const EQ_KW = [['trx', /\btrx\b/i], ['dumb', /håndvægt|med vægt|vægte|goblet|curl|kettlebell/i], ['ball', /medicinbold|bold/i], ['bar', /power bar|stang/i], ['slide', /slider/i], ['rope', /sjip/i], ['bag', /sandsæk|på sæk/i]];
+const EQ_KW = [['trx', /\btrx\b/i], ['kb', /kettlebell/i], ['dumb', /håndvægt|med vægt|vægte|goblet|curl/i], ['ball', /medicinbold|bold/i], ['bar', /power bar|stang/i], ['slide', /slider/i], ['rope', /sjip/i], ['bag', /sandsæk|på sæk/i]];
 function classify(n, kat) {
   const del = (DEL_KW.find(x => x[1].test(n)) || ['krop'])[0], typ = (TYP_KW.find(x => x[1].test(n)) || ['styrke'])[0];
   const none = /ingen vægt|uden vægt/i.test(n), byKat = { dumb: 'dumb', ball: 'ball', bar: 'bar', slide: 'slide', trx: 'trx' }[kat];
@@ -706,7 +719,7 @@ function setCustom(list, pref) {
 }
 
 /* ---------------------------------------------------------------- GENERATOR */
-const EQUIP = [['plet', 'Plethandsker'], ['bag', 'Sandsæk'], ['dumb', 'Håndvægte'], ['bar', 'Power bar'], ['stool', 'Skammel'], ['ball', 'Medicinbold'], ['rope', 'Sjippetov'], ['slide', 'Slidere'], ['trx', 'TRX'], ['cone', 'Kegler']];
+const EQUIP = [['plet', 'Plethandsker'], ['bag', 'Sandsæk'], ['dumb', 'Håndvægte'], ['bar', 'Power bar'], ['stool', 'Skammel'], ['ball', 'Medicinbold'], ['rope', 'Sjippetov'], ['slide', 'Slidere'], ['trx', 'TRX'], ['kb', 'Kettlebells'], ['cone', 'Kegler']];
 const CATS = { warm: 'Opvarmning', plet: 'Plethandsker', mid: 'Styrke og puls', bag: 'Sandsæk', abs: 'Mave' };
 const ORDER = ['warm', 'plet', 'mid', 'bag', 'abs'];
 /* Kategorier: det, man bygger træningen af. Hver kategori hører til én af de fem gamle sektioner (cat),
