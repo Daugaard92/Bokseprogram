@@ -665,6 +665,10 @@ dialog.hq::backdrop{background:rgba(0,0,0,.7);backdrop-filter:blur(4px)}
 .hq-top{top:14px;flex-wrap:nowrap}.hq-top>div{min-width:0}.hq-bot{bottom:14px;align-items:flex-end}
 .hq-top h3{margin:0;font-size:22px;font-stretch:80%;font-weight:700}
 .hq-top p{margin:2px 0 0;color:#a8a8a8;font-size:13px;max-width:36em}
+.hq-sp{display:flex;align-items:center;gap:10px;background:rgba(27,28,31,.85);border:1px solid #2a2a2a;border-radius:999px;padding:6px 14px;font-size:13px}
+.hq-sp input{width:min(260px,46vw);accent-color:var(--fit,#c8ff00)}
+.hq-sp output{min-width:3.5em;text-align:right;font-variant-numeric:tabular-nums;color:var(--fit,#c8ff00);font-weight:700}
+.hq-tip{margin:0;color:#8a8a8a;font-size:12px}
 .hq-chips{display:flex;gap:6px;flex-wrap:wrap}
 .hq-chips button,.hq-x{background:rgba(27,28,31,.85);color:#fef9f5;border:1px solid #2a2a2a;border-radius:999px;padding:6px 12px;font:inherit;font-size:13px;cursor:pointer}
 .hq-chips button.on{background:var(--fit,#c8ff00);color:#0d0d0d;border-color:var(--fit,#c8ff00)}
@@ -805,7 +809,7 @@ dialog.hq::backdrop{background:rgba(0,0,0,.7);backdrop-filter:blur(4px)}
 
 <dialog class="hq" id="hq" aria-labelledby="hq-h"><div class="hq-in"><canvas id="hq-cv"></canvas><div class="hq-load" id="hq-load">Henter figuren …</div>
 <div class="hq-top"><div><h3 id="hq-h">Øvelse</h3><p id="hq-d"></p></div><button class="hq-x" type="button" data-hqclose aria-label="Luk">✕</button></div>
-<div class="hq-bot"><div class="hq-chips" id="hq-ex"></div><div class="hq-chips"><button type="button" data-hqsp="0.5">Langsomt</button><button type="button" data-hqsp="1" class="on">Normal</button></div></div></div></dialog>
+<div class="hq-bot"><label class="hq-sp" for="hq-sp"><span>Hastighed</span><input type="range" id="hq-sp" min="0.1" max="2" step="0.05" value="1"><output id="hq-spv">100 %</output></label><p class="hq-tip">Træk for at dreje, knib eller rul for at zoome.</p></div></div></dialog>
 <dialog id="picker" aria-labelledby="pk-h">
   <div class="pk-head">
     <div><h2 id="pk-h"></h2><p id="pk-sum"></p></div>
@@ -7312,7 +7316,7 @@ const XBOT_B64 = "Z2xURgIAAABQWR0A9HgAAEpTT057CiJhc3NldCI6IHsKImdlbmVyYXRvciI6IC
    three.js r149 hentes som ES-moduler fra jsDelivr (importmap i head.css.html) første gang, dialogen åbnes.
    Øvelserne i HQEX er lavet i hånden efter beskrivelsen, i modellens egne mål (meter), se src/tools/fig-hq/README.md. */
 const HQ = (() => {
-  let T = null, R = null, busy = null, cur = null, B = null, t0 = 0, speed = 1, raf = 0;
+  let T = null, R = null, busy = null, cur = null, B = null, t0 = 0, tAcc = 0, speed = 1, raf = 0;
   const st = {};
   const MAT_H = 0.01, WR = 0.035;
 
@@ -7321,7 +7325,7 @@ const HQ = (() => {
   function exercises(D) {
     const S0 = D.hipY / 0.86, k = 1 / S0, dist2 = D.thigh;
     const v = (a) => a && a.map(x => x * k);
-    const K = (o) => ({ ...o, p: v(o.p), fr: v(o.fr), fl: v(o.fl), hr: v(o.hr), hl: v(o.hl), kr: v(o.kr), kl: v(o.kl) });
+    const K = (o) => { const r = { ...o }; for (const f of ['p', 'fr', 'fl', 'hr', 'hl', 'kr', 'kl', 'er', 'el']) if (o[f]) r[f] = v(o[f]); else delete r[f]; return r; };
     const LEGH = D.leg + D.hipToLegY, SPAN = LEGH + D.hipToArmY, BK = -D.hipToArmZ;
     /* lige krop fra ankel til skulder: vinkel th over vandret; ANK = anklens højde på tæerne */
     const plankAt = (ys, ANK) => { const shY = (th) => ANK + Math.sin(th) * SPAN + Math.cos(th) * BK; let lo = 0, hi = 1.3; for (let i = 0; i < 50; i++) { const m = (lo + hi) / 2; (shY(m) < ys ? lo = m : hi = m); } return lo; };
@@ -7373,7 +7377,77 @@ const HQ = (() => {
     const jump = K({ p: [0, D.hipY + 0.17, FZ + 0.02], lean: -2, head: 0, fr: [BX, SA + 0.19, FZ], fl: [-BX, SA + 0.19, FZ], hr: [0.2, 2.16, FZ + 0.06], hl: [-0.2, 2.16, FZ + 0.06] });
     const land = K({ p: [0, D.hipY - 0.12, FZ - 0.05], lean: 12, head: -6, fr: [BX, SA, FZ], fl: [-BX, SA, FZ], hr: [0.24, 1.0, FZ + 0.25], hl: [-0.24, 1.0, FZ + 0.25] });
 
+    /* ===== Stående øvelser (13. dec., portion 1) ===== */
+    const STD = (o) => K({ p: [0, 1.035, 0], lean: 0, head: 0, fr: [0.11, SA, 0], fl: [-0.11, SA, 0], hr: [0.21, 0.89, 0.02], hl: [-0.21, 0.89, 0.02], ...o });
+    const back = [0.2, -0.25, -1];
+    const camF = { p: [-1.6, 1.3, 3.4], t: [0, 0.95, 0] }, cam34 = { p: [-2.6, 1.3, 2.5], t: [0, 0.9, 0.1] };
+    /* Sprællemænd: fødderne ud og armene over hovedet, samlet igen */
+    const J0 = STD({}), J1 = STD({ p: [0, 1.12, 0], fr: [0.2, 0.2, 0], fl: [-0.2, 0.2, 0], hr: [0.55, 1.45, 0.02], hl: [-0.55, 1.45, 0.02] }), J2 = STD({ p: [0, 1.0, 0], fr: [0.33, SA, 0], fl: [-0.33, SA, 0], hr: [0.14, 2.0, 0.03], hl: [-0.14, 2.0, 0.03] });
+    /* Løb på stedet: s = 1 højre knæ op. Armene modsat benene. */
+    const run = (s, o) => { const up = [0.11 * s, o.ay, o.az], st = [-0.11 * s, SA, 0], ku = [0.11 * s, o.ky, o.kz], ks = [-0.11 * s, 0.55, 0.06];
+      const fw = [-0.2 * s, o.hf[0], o.hf[1]], bk = [0.2 * s, o.hb[0], o.hb[1]];
+      return K({ p: [0, o.py, 0], lean: o.lean || 0, head: 0, fr: s > 0 ? up : st, fl: s > 0 ? st : up, kr: s > 0 ? ku : ks, kl: s > 0 ? ks : ku, hr: s > 0 ? bk : fw, hl: s > 0 ? fw : bk }); };
+    const HKo = { py: 1.03, ay: 0.53, az: 0.40, ky: 0.95, kz: 0.46, hf: [1.22, 0.32], hb: [0.98, -0.2] };
+    const SPo = { py: 1.0, lean: 10, ay: 0.44, az: 0.30, ky: 0.86, kz: 0.42, hf: [1.32, 0.40], hb: [0.95, -0.28] };
+    const JGo = { py: 1.02, lean: 4, ay: 0.30, az: -0.20, ky: 0.60, kz: 0.16, hf: [1.08, 0.24], hb: [0.96, -0.1] };
+    const MAo = { py: 1.035, ay: 0.53, az: 0.40, ky: 0.95, kz: 0.46, hf: [1.12, 0.22], hb: [0.94, -0.08] };
+    const MST = STD({ kr: [0.11, 0.55, 0.06], kl: [-0.11, 0.55, 0.06] });
+    /* Squathop */
+    const SH0 = STD({ hr: [0.19, 0.95, 0.1], hl: [-0.19, 0.95, 0.1] }), SH1 = K({ p: [0, 0.60, -0.25], lean: 35, head: -25, fr: [0.15, SA, 0], fl: [-0.15, SA, 0], hr: [0.25, 0.66, -0.22], hl: [-0.25, 0.66, -0.22] }),
+      SH2 = K({ p: [0, 1.25, 0], lean: -2, head: 0, fr: [0.15, 0.32, 0.02], fl: [-0.15, 0.32, 0.02], hr: [0.2, 2.05, 0.05], hl: [-0.2, 2.05, 0.05] }), SH3 = K({ p: [0, 0.82, -0.14], lean: 20, head: -10, fr: [0.15, SA, 0], fl: [-0.15, SA, 0], hr: [0.22, 1.1, 0.35], hl: [-0.22, 1.1, 0.35] });
+    /* Tuck jump */
+    const TJ0 = K({ p: [0, 0.80, -0.15], lean: 24, head: -12, fr: [0.14, SA, 0], fl: [-0.14, SA, 0], hr: [0.25, 0.78, -0.12], hl: [-0.25, 0.78, -0.12], kr: [0.14, 0.52, 0.25], kl: [-0.14, 0.52, 0.25] }),
+      TJ1 = K({ p: [0, 1.2, 0], lean: 2, head: 0, fr: [0.13, 0.26, 0.02], fl: [-0.13, 0.26, 0.02], hr: [0.25, 1.75, 0.2], hl: [-0.25, 1.75, 0.2], kr: [0.13, 0.75, 0.08], kl: [-0.13, 0.75, 0.08] }),
+      TJ2 = K({ p: [0, 1.34, 0], lean: 14, head: 6, fr: [0.13, 0.90, 0.10], fl: [-0.13, 0.90, 0.10], hr: [0.2, 1.24, 0.44], hl: [-0.2, 1.24, 0.44], kr: [0.13, 1.24, 0.38], kl: [-0.13, 1.24, 0.38] });
+    /* Udfald frem: skridt frem, bageste knæ mod gulvet, op og tilbage */
+    const LS = STD({ kr: [0.11, 0.55, 0.06], kl: [-0.11, 0.55, 0.06] });
+    const lun = (s) => { const f = [0.12 * s, SA, 0.95], b = [-0.12 * s, 0.14, 0], kf = [0.12 * s, 0.55, 0.93], kb = [-0.12 * s, 0.11, 0.30];
+      return K({ p: [0, 0.60, 0.50], lean: 3, head: 0, fr: s > 0 ? f : b, fl: s > 0 ? b : f, kr: s > 0 ? kf : kb, kl: s > 0 ? kb : kf, hr: [0.21, 0.50, 0.52], hl: [-0.21, 0.50, 0.52] }); };
+    /* Springudfald: udfald på stedet, spring og skift ben i luften */
+    const sl = (s) => { const f = [0.12 * s, SA, 0.46], b = [-0.12 * s, 0.14, -0.48], kf = [0.12 * s, 0.55, 0.48], kb = [-0.12 * s, 0.11, -0.12];
+      return K({ p: [0, 0.60, 0.02], lean: 4, head: 0, fr: s > 0 ? f : b, fl: s > 0 ? b : f, kr: s > 0 ? kf : kb, kl: s > 0 ? kb : kf, hr: s > 0 ? [0.22, 0.85, -0.18] : [0.2, 1.12, 0.32], hl: s > 0 ? [-0.2, 1.12, 0.32] : [-0.22, 0.85, -0.18] }); };
+    const sla = (s) => K({ p: [0, 1.06, 0.02], lean: 2, head: 0, fr: [0.12, 0.34, 0.12 * s], fl: [-0.12, 0.34, -0.12 * s], kr: [0.12, 0.62, 0.3], kl: [-0.12, 0.62, 0.3], hr: [0.24, 1.25, 0.12], hl: [-0.24, 1.25, 0.12] });
+    /* Sidesquat: fødderne bredt, sæt dig over det ene ben, det andet strakt */
+    const ssq = (s) => K({ p: [0.30 * s, 0.58, -0.18], lean: 30, head: -20, fr: [0.42, SA, 0], fl: [-0.42, SA, 0], hr: [0.30 * s + 0.07, 1.0, 0.27], hl: [0.30 * s - 0.07, 1.0, 0.27] }), SSM = K({ p: [0, 0.95, -0.04], lean: 6, head: 0, fr: [0.42, SA, 0], fl: [-0.42, SA, 0], hr: [0.07, 1.22, 0.25], hl: [-0.07, 1.22, 0.25] });
+    /* Sideudfald: skridt ud til siden, sænk hoften over det ben, tilbage */
+    const sud = (s) => { const out = [0.80 * s, SA, 0.02], st = [-0.11 * s, SA, 0]; return K({ p: [0.48 * s, 0.62, -0.15], lean: 28, head: -18, fr: s > 0 ? out : st, fl: s > 0 ? st : out, hr: [0.48 * s + 0.07, 1.0, 0.22], hl: [0.48 * s - 0.07, 1.0, 0.22] }); },
+      SUM = STD({ hr: [0.07, 1.2, 0.25], hl: [-0.07, 1.2, 0.25] });
+    /* Halv og fuld squat */
+    const HB = sq([0, 0.74, -0.20], 28, -18, 1.15, 0.47), FB = sq([0, 0.47, -0.22], 40, -30, 0.92, 0.48);
+    /* Skaters: hop fra side til side, land på ét ben, det andet krydser bagom */
+    const sk = (s) => { const st = [0.48 * s, SA, 0], cr = [0.25 * s, 0.22, -0.38];
+      return K({ p: [0.42 * s, 0.80, -0.08], lean: 32, head: -15, fr: s > 0 ? st : cr, fl: s > 0 ? cr : st, hr: s > 0 ? [0.66, 1.02, -0.25] : [-0.12, 0.95, 0.38], hl: s > 0 ? [0.12, 0.95, 0.38] : [-0.66, 1.02, -0.25] }); },
+      SKA = K({ p: [0, 1.02, -0.02], lean: 10, head: -5, fr: [0.13, 0.25, 0], fl: [-0.13, 0.25, 0], hr: [0.3, 1.1, 0.1], hl: [-0.3, 1.1, 0.1] });
+    /* Boksning: garden (venstre fod og hånd forrest), slag mod en forestillet modstander foran (+z) */
+    const ge = { er: [0.21, 1.12, 0.08], el: [-0.13, 1.14, 0.2] };
+    const G = (o) => ({ base: 'guard', ...K({ ...ge, ...o }) });
+    const GD = G({}), JAB = G({ hl: [-0.06, 1.42, 0.98], tyaw: -15, el: [-0.2, 1.36, 0.5] }), CRS = G({ hr: [0.0, 1.42, 0.98], tyaw: 40, er: [0.15, 1.36, 0.5], p: [0, 1.0, 0.04] });
+    const LHK = G({ hl: [-0.02, 1.43, 0.40], tyaw: 38, el: [-0.45, 1.40, 0.30] }), RHK = G({ hr: [0.04, 1.43, 0.26], tyaw: -28, er: [0.45, 1.40, 0.12] });
+    const UPd = G({ p: [0, 0.94, 0], hl: [-0.08, 1.22, 0.30], tyaw: -12, el: [-0.12, 1.0, 0.25] }), LUP = G({ p: [0, 1.0, 0], hl: [-0.02, 1.62, 0.44], tyaw: 10, el: [-0.1, 1.28, 0.4] }),
+      UPr = G({ p: [0, 0.94, 0], hr: [0.06, 1.2, 0.22], tyaw: 20, er: [0.16, 0.98, 0.15] }), RUP = G({ p: [0, 1.0, 0.03], hr: [0.03, 1.62, 0.44], tyaw: 34, er: [0.12, 1.28, 0.4] });
+    const DG = (o) => G({ p: [0, 0.78, -0.05], lean: 20, hr: [0.17, 1.30, 0.22], hl: [-0.10, 1.35, 0.36], er: [0.21, 1.02, 0.14], el: [-0.13, 1.04, 0.26], ...o });
+    const DGD = DG({}), DJ = DG({ hl: [-0.05, 1.06, 0.98], tyaw: -15, el: [-0.2, 1.05, 0.5] }), DC = DG({ hr: [0.02, 1.06, 0.98], tyaw: 40, er: [0.15, 1.05, 0.5] });
+    const camBox = { p: [3.0, 1.45, 2.3], t: [0, 1.0, 0.25] };
+
     return {
+      'spraldemænd': { s: [[J0, 0.12], [J1, 0.14], [J2, 0.16], [J1, 0.14]], cam: camF, flat: true, armPole: back },
+      'høje knæ': { s: [[run(1, HKo), 0.17], [run(-1, HKo), 0.17]], cam: cam34, armPole: back },
+      'spurt på stedet': { s: [[run(1, SPo), 0.12], [run(-1, SPo), 0.12]], cam: cam34, armPole: back },
+      'jog': { s: [[run(1, JGo), 0.24], [run(-1, JGo), 0.24]], cam: cam34, armPole: back },
+      'stående knæløft (march)': { s: [[run(1, MAo), 0.5], [MST, 0.35], [run(-1, MAo), 0.5], [MST, 0.35]], cam: cam34, flat: true, armPole: back },
+      'squathop': { s: [[SH0, 0.4], [SH1, 0.1], [SH1, 0.22], [SH2, 0.25], [SH3, 0.3]], cam: { p: [-2.8, 1.4, 3.0], t: [0, 0.95, -0.1] }, legPole: [0.25, 0, 1], flat: true, armPole: back },
+      'tuck jump': { s: [[TJ0, 0.28], [TJ1, 0.12], [TJ2, 0.18], [TJ1, 0.16], [TJ0, 0.2]], cam: { p: [-2.8, 1.4, 3.0], t: [0, 0.95, -0.1] }, flat: true, armPole: back },
+      'udfald frem (lunges)': { s: [[LS, 0.45], [lun(1), 0.25], [lun(1), 0.55], [LS, 0.45], [lun(-1), 0.25], [lun(-1), 0.55]], cam: { p: [-3.2, 1.3, 2.2], t: [0, 0.75, 0.4] }, flat: true, armPole: back },
+      'springudfald': { s: [[sl(1), 0.2], [sla(1), 0.22], [sl(-1), 0.2], [sla(-1), 0.22]], cam: { p: [-3.0, 1.3, 2.0], t: [0, 0.8, 0] }, flat: true, armPole: back },
+      'sidesquat': { s: [[SSM, 0.5], [ssq(1), 0.45], [ssq(1), 0.5], [SSM, 0.5], [ssq(-1), 0.45], [ssq(-1), 0.5]], cam: camF, legPole: [0.3, 0, 1], flat: true, armPole: back },
+      'sideudfald': { s: [[SUM, 0.45], [sud(1), 0.35], [sud(1), 0.5], [SUM, 0.45], [sud(-1), 0.35], [sud(-1), 0.5]], cam: camF, legPole: [0.3, 0, 1], flat: true, armPole: back },
+      'halv squat': { s: [[STOP, 0.4], [STOP, 0.6], [HB, 0.2], [HB, 0.7]], cam: { p: [-2.7, 1.3, 3.2], t: [0, 0.85, -0.1] }, legPole: [0.25, 0, 1], flat: true, armPole: back },
+      'fuld squat': { s: [[STOP, 0.4], [STOP, 0.8], [FB, 0.5], [FB, 1.0]], cam: { p: [-2.7, 1.3, 3.2], t: [0, 0.8, -0.1] }, legPole: [0.25, 0, 1], flat: true, armPole: back },
+      'skaters': { s: [[sk(1), 0.3], [SKA, 0.18], [sk(-1), 0.3], [SKA, 0.18]], cam: camF, armPole: back },
+      'lige slag': { s: [[GD, 0.12], [JAB, 0.14], [GD, 0.28], [CRS, 0.16], [GD, 0.3]], cam: camBox, gloves: true, flat: true },
+      'hooks': { s: [[GD, 0.14], [LHK, 0.16], [GD, 0.3], [RHK, 0.18], [GD, 0.3]], cam: camBox, gloves: true, flat: true },
+      'uppercuts': { s: [[GD, 0.12], [UPd, 0.12], [LUP, 0.16], [GD, 0.3], [UPr, 0.12], [RUP, 0.18], [GD, 0.3]], cam: camBox, gloves: true, flat: true },
+      'dybe slag': { s: [[DGD, 0.12], [DJ, 0.14], [DGD, 0.28], [DC, 0.16], [DGD, 0.3]], cam: camBox, gloves: true, flat: true },
       'armbøjninger': { s: [[PTOP, 0.35], [PTOP, 1.1], [PBOT, 0.12], [PBOT, 0.75]], cam: camSide, armPole: tuck },
       'planke': { s: [[pl(0), 1.6], [pl(0.006), 1.6]], cam: { p: [-2.5, 0.9, 1.7], t: [0, 0.25, -0.5] }, armPole: [0, -1, 0] },
       'squats': { s: [[STOP, 0.4], [STOP, 0.6], [SMID, 0.6], [SBOT, 0.2], [SBOT, 0.9]], cam: { p: [-2.7, 1.3, 3.2], t: [0, 0.85, -0.1] }, legPole: [0.25, 0, 1], flat: true },
@@ -7381,7 +7455,7 @@ const HQ = (() => {
       'burpees': { s: [[stand, 0.3], [crouch, 0.25], [crouch, 0.15], [air1, 0.15], [PTOP, 0.2], [PTOP, 0.45], [PBOT, 0.1], [PBOT, 0.35], [PTOP, 0.15], [air1, 0.15], [crouch, 0.3], [jump, 0.3], [land, 0.3]], cam: { p: [-4.4, 1.7, 3.4], t: [0, 1.0, -0.6] }, armPole: tuck, legPole: [0, -0.3, 1], flat: true },
     };
   }
-  const NAMES = ['armbøjninger', 'squats', 'planke', 'mountain climbers', 'burpees'];
+  const NAMES = ['armbøjninger', 'squats', 'planke', 'mountain climbers', 'burpees', 'spraldemænd', 'høje knæ', 'spurt på stedet', 'jog', 'stående knæløft (march)', 'squathop', 'tuck jump', 'udfald frem (lunges)', 'springudfald', 'sidesquat', 'sideudfald', 'halv squat', 'fuld squat', 'skaters', 'lige slag', 'hooks', 'uppercuts', 'dybe slag'];
 
   /* ---------- three.js og modellen ---------- */
   async function load() {
@@ -7422,7 +7496,11 @@ const HQ = (() => {
       const dist = (a, b) => bindPos[a].distanceTo(bindPos[b]);
       const D = { thigh: dist('LeftUpLeg', 'LeftLeg'), hipY: bindPos.Hips.y, leg: dist('LeftUpLeg', 'LeftLeg') + dist('LeftLeg', 'LeftFoot'), upper: dist('LeftArm', 'LeftForeArm'), fore: dist('LeftForeArm', 'LeftHand'), arm: dist('LeftArm', 'LeftForeArm') + dist('LeftForeArm', 'LeftHand'),
         ball: dist('LeftFoot', 'LeftToeBase'), hipToArmY: bindPos.LeftArm.y - bindPos.Hips.y, hipToArmZ: bindPos.LeftArm.z - bindPos.Hips.z, hipToLegY: bindPos.Hips.y - bindPos.LeftUpLeg.y, armX: bindPos.LeftArm.x, ankY: bindPos.LeftFoot.y };
-      R = { THREE, renderer, scene, cam, ctl, mat, key, man, Bn, bindPos, bindQ, bindL, D, EX: exercises(D) };
+      /* boksehandsker til slag-øvelserne: røde, på håndknoglen */
+      const gloves = []; for (const S of ['Left', 'Right']) { const h = Bn[S + 'Hand'], c = Bn[S + 'HandMiddle1'], ws = h.getWorldScale(new THREE.Vector3()).x;
+        const g = new THREE.Mesh(new THREE.SphereGeometry(0.068, 24, 16), new THREE.MeshStandardMaterial({ color: 0xc81e1e, roughness: 0.38, metalness: 0.05 })); g.scale.set(1 / ws, 0.82 / ws, 1.2 / ws);
+        g.position.copy(c.position).multiplyScalar(0.75); g.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), c.position.clone().normalize()); g.castShadow = true; g.visible = false; h.add(g); gloves.push(g); }
+      R = { gloves, THREE, renderer, scene, cam, ctl, mat, key, man, Bn, bindPos, bindQ, bindL, D, EX: exercises(D) };
       return R;
     })();
     return busy;
@@ -7443,8 +7521,10 @@ const HQ = (() => {
       return { mid: a.clone().add(d.clone().multiplyScalar(ca * l1)).add(p.multiplyScalar(sa * l1)), end: a.clone().add(d.multiplyScalar(Dd)) }; };
     const liftHips = (dy) => { const w = wp('Hips'); w.y += dy; Bn.Hips.position.copy(Bn.Hips.parent.worldToLocal(w)); Bn.Hips.updateMatrixWorld(true); };
 
-    const J0 = AN3.solve(AN3.at(B.seq, t, B.lift), null, t, []), J = {}, sc = R.D.hipY / 0.86;
-    for (const k in J0) { const v = J0[k]; if (v && typeof v.x === 'number') J[k] = ['fwd', 'up', 'hfwd', 'right'].includes(k) ? V(v) : V(v).multiplyScalar(sc); }
+    const P0 = AN3.at(B.seq, t, B.lift), J0 = AN3.solve(P0, null, t, []), J = {}, sc = R.D.hipY / 0.86;
+    /* hænder og fødder tages fra stillingen selv: den gamle figur har længere overkrop og klipper dem, før de når modellens mål */
+    const RAW = { handR: P0.hr, handL: P0.hl, ankR: P0.fr, ankL: P0.fl };
+    for (const k in J0) { const v = RAW[k] || J0[k]; if (v && typeof v.x === 'number') J[k] = ['fwd', 'up', 'hfwd', 'right'].includes(k) ? V(v) : V(v).multiplyScalar(sc); }
     Bn.Hips.position.copy(Bn.Hips.parent.worldToLocal(J.pelvis.clone().add(UP(MAT_H)))); Bn.Hips.updateMatrixWorld(true);
     const spineD = J.neck.clone().sub(J.pelvis), Rh = aimQ(Y, X, spineD, J.hipR.clone().sub(J.hipL)), Rs = aimQ(Y, X, spineD, J.shR.clone().sub(J.shL));
     setWorld('Hips', Rh.clone().multiply(bindQ.Hips.clone()));
@@ -7456,7 +7536,8 @@ const HQ = (() => {
       const sh = wp(S + 'Arm'), onF = J['hand' + s].y < 0.06;
       let hand = J['hand' + s].clone().add(UP(MAT_H + (onF ? WR : 0)));
       if (onF) { const Rr = D.arm * 0.99, dy = sh.y - hand.y, hv = new THREE.Vector3(hand.x - sh.x, 0, hand.z - sh.z), hl = hv.length(), mx = Math.sqrt(Math.max(0, Rr * Rr - dy * dy)); if (hl > mx) { hand.x = sh.x + hv.x * mx / hl; hand.z = sh.z + hv.z * mx / hl; } }
-      const ap = B.armPole ? new THREE.Vector3(B.armPole[0] * sg, B.armPole[1], B.armPole[2]) : null;
+      let ap = B.armPole ? new THREE.Vector3(B.armPole[0] * sg, B.armPole[1], B.armPole[2]) : null;
+      const et = kneeAt(t, s, 'e'); if (et) ap = et.sub(sh.clone().add(hand).multiplyScalar(0.5));
       const out = ap || bendOut(J['sh' + s], J['elb' + s], J['hand' + s], J.fwd.clone().negate());
       const ik = twoBone(S + 'Arm', S + 'ForeArm', S + 'Hand', hand, out), out2 = bendOut(sh, ik.mid, ik.end, out);
       aim(S + 'Arm', S + 'ForeArm', ik.mid.clone().sub(sh), out2.clone().negate(), Z);
@@ -7490,31 +7571,30 @@ const HQ = (() => {
   }
 
   /* knæets mål mellem nøglestillingerne (samme blødning som AN3) */
-  function kneeAt(t, s) { const seq = B.raw, kk = 'k' + s.toLowerCase(); if (!seq || !seq.some(x => x[0][kk])) return null; const tot = seq.reduce((a, x) => a + x[1], 0); t = ((t % tot) + tot) % tot;
+  function kneeAt(t, s, pre = 'k') { const seq = B.raw, kk = pre + s.toLowerCase(); if (!seq || !seq.some(x => x[0][kk])) return null; const tot = seq.reduce((a, x) => a + x[1], 0); t = ((t % tot) + tot) % tot;
     for (let i = 0; i < seq.length; i++) { const d = seq[i][1]; if (t < d) { let a = seq[i][0][kk], b = seq[(i + 1) % seq.length][0][kk]; if (!a && !b) return null; a = a || b; b = b || a;
       const u = t / d, e = u * u * (3 - 2 * u), f = R.D.hipY / 0.86;
       return new T.Vector3(a[0] + (b[0] - a[0]) * e, a[1] + (b[1] - a[1]) * e, a[2] + (b[2] - a[2]) * e).multiplyScalar(f).add(new T.Vector3(0, MAT_H, 0)); } t -= d; } return null; }
 
   /* ---------- dialogen ---------- */
   function size() { const cv = document.getElementById('hq-cv'), w = cv.clientWidth, h = cv.clientHeight; if (!w || !h) return; R.renderer.setSize(w, h, false); R.cam.aspect = w / h; R.cam.updateProjectionMatrix(); }
-  function frame() { raf = requestAnimationFrame(frame); if (!B) return; const t = HQ.paused != null ? HQ.paused : (performance.now() - t0) / 1000 * speed; poseAt(t); R.ctl.update(); R.renderer.render(R.scene, R.cam); }
+  function frame() { raf = requestAnimationFrame(frame); if (!B) return; const now = performance.now(); tAcc += Math.min(0.1, (now - t0) / 1000) * speed; t0 = now; const t = HQ.paused != null ? HQ.paused : tAcc; poseAt(t); R.ctl.update(); R.renderer.render(R.scene, R.cam); }
   function show(name) {
-    cur = name; const sp = R.EX[name]; B = AN3.build({ s: sp.s }); Object.assign(B, { armPole: sp.armPole, legPole: sp.legPole, flat: sp.flat, raw: sp.s }); for (const k in st) delete st[k]; t0 = performance.now();
+    cur = name; const sp = R.EX[name]; B = AN3.build({ s: sp.s }); Object.assign(B, { armPole: sp.armPole, legPole: sp.legPole, flat: sp.flat, raw: sp.s }); R.gloves.forEach(g => { g.visible = !!sp.gloves; }); for (const k in st) delete st[k]; t0 = performance.now(); tAcc = 0;
     const f = Math.max(1, 1.15 / (R.cam.aspect || 1)); /* smal skærm: kameraet længere væk, så hele figuren er med */
     R.cam.position.set(...sp.cam.p.map((x, i) => sp.cam.t[i] + (x - sp.cam.t[i]) * f)); R.ctl.target.set(...sp.cam.t); R.ctl.update();
     const e = (typeof OEV === 'function' ? OEV() : []).find(x => x.n.toLowerCase() === name);
     document.getElementById('hq-h').textContent = e ? e.n : name; document.getElementById('hq-d').textContent = e ? e.desc : '';
-    document.querySelectorAll('#hq [data-hqx]').forEach(b => b.classList.toggle('on', b.dataset.hqx === name));
   }
   async function open(name) {
     const dlg = document.getElementById('hq'); if (!dlg.open) dlg.showModal();
     document.getElementById('hq-load').hidden = false;
     try { await load(); } catch (e) { document.getElementById('hq-load').textContent = 'Figuren kunne ikke hentes. Den kræver net første gang.'; return; }
     document.getElementById('hq-load').hidden = true;
-    size(); show(name || cur || NAMES[0]); cancelAnimationFrame(raf); frame();
+    size(); show(name || cur || NAMES[0]); cancelAnimationFrame(raf); t0 = performance.now(); frame();
   }
   function close() { cancelAnimationFrame(raf); raf = 0; }
-  function setSpeed(x) { speed = x; t0 = performance.now(); document.querySelectorAll('#hq [data-hqsp]').forEach(b => b.classList.toggle('on', +b.dataset.hqsp === x)); }
+  function setSpeed(x) { speed = x; const o = document.getElementById('hq-spv'); if (o) o.textContent = Math.round(x * 100) + ' %'; }
   return { open, close, show, setSpeed, NAMES, get R() { return R; }, paused: null, report: () => { const o = {}; for (const n of ['LeftHand', 'RightHand', 'LeftToe_End', 'RightToe_End', 'LeftFoot', 'RightFoot', 'LeftLeg', 'RightLeg', 'Head', 'Hips']) o[n] = +R.Bn[n].getWorldPosition(new T.Vector3()).y.toFixed(3); return o; } };
 })();
 /* ===== 3D-figuren (prøve): en rigtig 3D-person tegnet med three.js =====
@@ -9027,7 +9107,6 @@ const ovKey = (n) => n.trim().toLowerCase();
 const ovSrc = (e) => e.egen ? 'Egen øvelse' : '';
 function ovShell() {
   return `<div class="lib-top"><div><h2 class="h2">Øvelser</h2><p class="hint">Alle øvelser fra dine noter, bøgerne og dine egne. Ret kropsdel, type, udstyr og kategorier, så de tilfældige øvelser i blokkene rammer rigtigt. Sæt flueben ved øvelser for at bygge en blok af dem eller lægge dem i en blok i programmet.</p></div><button class="btn primary" type="button" data-ov="new">Ny øvelse</button></div>
-  <div class="ov-hq"><b>Ny 3D-figur (prøve)</b>${HQ.NAMES.map(n => `<button class="btn" type="button" data-hqopen="${esc(n)}">${esc(n.replace(/^./, c => c.toUpperCase()))}</button>`).join('')}<p class="hint">Øvelser, der er lavet i den nye kvalitet. Træk for at dreje figuren, knib eller rul for at zoome. Flere kommer løbende.</p></div>
   <div class="ov-f"><div class="wide"><label class="lab" for="ov-q">Søg</label><input class="field" id="ov-q" type="search" autocomplete="off" value="${esc(OVF.q)}"></div>
   <div><label class="lab" for="ov-del">Kropsdel</label><select id="ov-del" data-ovf="del"><option value="">Alle</option>${DELE.map(([k, n]) => `<option value="${k}" ${OVF.del === k ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
   <div><label class="lab" for="ov-typ">Type</label><select id="ov-typ" data-ovf="typ"><option value="">Alle</option>${TYPER.map(([k, n]) => `<option value="${k}" ${OVF.typ === k ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
@@ -9395,12 +9474,10 @@ let cloudSeen = Date.now(); document.addEventListener('visibilitychange', () => 
 /* Figur i høj kvalitet (prøve): åbn, skift øvelse, tempo, luk */
 document.addEventListener('click', (e) => {
   const o = e.target.closest('[data-hqopen]'); if (o) { HQ.open(o.dataset.hqopen); return; }
-  const x = e.target.closest('#hq [data-hqx]'); if (x) { HQ.show(x.dataset.hqx); return; }
-  const sp = e.target.closest('#hq [data-hqsp]'); if (sp) { HQ.setSpeed(+sp.dataset.hqsp); return; }
   if (e.target.closest('#hq [data-hqclose]')) { $('hq').close(); return; }
 });
 $('hq').addEventListener('close', () => HQ.close());
-$('hq-ex').innerHTML = HQ.NAMES.map(n => `<button type="button" data-hqx="${esc(n)}">${esc(n.replace(/^./, c => c.toUpperCase()))}</button>`).join('');
+$('hq-sp').addEventListener('input', (e) => HQ.setSpeed(+e.target.value));
 addEventListener('resize', () => { if ($('hq').open && HQ.R) { const cv = $('hq-cv'); HQ.R.renderer.setSize(cv.clientWidth, cv.clientHeight, false); HQ.R.cam.aspect = cv.clientWidth / cv.clientHeight; HQ.R.cam.updateProjectionMatrix(); } });
 /* ===== Guiden "Sådan gør du" og velkomsten første gang =====
    Trinene peger på elementer i siden (sel). Hvert trin kan have en handling (do), der gør elementet synligt: laver et eksempelprogram,
