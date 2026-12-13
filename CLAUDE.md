@@ -26,6 +26,8 @@ Appen leveres som én fil: `Bokseprogram.html` (ca. 830 KB, heraf ca. 600 KB øv
 | `src/anim3d-data.js` | `ANIM3D`: 3D-animation pr. øvelse (nøgle = navn med små bogstaver). Har forrang over `ANIMDATA` |
 | `src/tools/` | også `ANIM3D.md` (format for den nye figur), `render3d.js` (tegn og kontrollér), `anim3d-status.js` og `ANIM3D-STATUS.md` (hvor langt vi er) |
 | `src/fig3d.js` | 3D-figuren med three.js (prøve), `FIG3D` og `anPut` |
+| `src/hq.js` | Figur i høj kvalitet (prøve): rigget model, dialogen `#hq`, de håndlavede øvelser `exercises(D)` |
+| `src/xbot-glb.js` | `XBOT_B64`: Mixamos X Bot som glb i base64 (Mathias hentede den med sin egen konto) |
 | `src/salkort.js` | Salkort: plantegning af salen i rutinernes hover-vindue (`SK`) |
 | `src/anim.js` | Animationer af øvelser (streg-figurer, `MOVES`) og hover-vinduerne |
 | `src/engine.js` | Rutinebiblioteket, kategorier, egne blokke (`compile`, `toDef`, `setCustom`), generator, forslag, layout, programkode, tekst, timer-segmenter. Eksporterer til Node |
@@ -100,7 +102,9 @@ Der er ingen testsuite. Jeg testede sådan:
 - **Mål fra Mathias:** alle øvelser i samme kvalitet som prøven "Armbøjning i 3D" (https://claude.ai/artifact/4syFoC72xBsmJFxUcTZSJR): rigget 3D-model med lys, skygge, måtte, zoom og rotation, og hver øvelse læst grundigt igennem og lavet så nøjagtigt som muligt. Han foretrækker kvalitet over 2–4 ugers sessioner frem for noget hurtigt.
 - Arbejdet ligger i `src/tools/fig-hq/` (se README dér: værktøjer, hvad der er fundet, plan). Prøvesiden kan nu vise alle 808 øvelser med automatisk overførsel; de er endnu ikke gennemgået én for én.
 - Grundstillingerne `plank`, `plankelbow` og `pushdown` i anim3d.js har fået strakte ben (fødderne lidt længere bagud); før var knæene bøjet 25–48°.
-- Modellen X Bot (Mixamo, fra three.js' eksempler) må kun bruges til prøver og ligger ikke i repoet.
+- Modellen X Bot fra three.js' eksempler blev kun brugt i prøven; programmet bruger Mathias' egen download (se nedenfor).
+- **Ny 3D-figur i programmet (prøve)**: Bibliotek → Øvelser har øverst boksen "Ny 3D-figur (prøve)" (`.ov-hq`, `data-hqopen`), som åbner dialogen `#hq` (`HQ.open/show/setSpeed`) med zoom og rotation (OrbitControls), lys, skygge og måtte som i prøven. Fem øvelser er lavet i hånden efter beskrivelsen og kontrolleret fra flere vinkler: armbøjninger (albuerne ind), squats (hælene i gulvet, flade fødder `flat`), planke (på underarmene, albuerne under skuldrene), mountain climbers (knæet frem mod brystet; hoften løftes kort i skiftet, så knæet går fri af gulvet) og burpees (hele forløbet). Øvelserne skrives i modellens mål (meter) i `exercises(D)` og deles med `S0` (K()), så `AN3.solve` ikke klemmer dem; `armPole`/`legPole` styrer albuer og knæ, og `kr`/`kl` på en nøglestilling giver knæet en bane (`kneeAt`). `AN3.solve` kaldes uden udglatning (`st = null`). three.js som ES-moduler via importmap i head.css.html (r149, jsDelivr). Modellen er Mathias' egen download fra Mixamo, lavet om med FBX2glTF (npm `fbx2gltf`) og lagt ind som base64 (`xbot-glb.js`); siden er nu ca. 5,7 MB. Test: scratchpad `pw-hq.js` (`ONLY`, `FR`, `FRONT` til kameravinkel, `W`/`H`).
+- Næste: flere øvelser i samme kvalitet (Mathias' liste over de mest brugte, ellers dem i flest rutiner), siden den interaktive visning i hover-vinduet og timeren.
 
 ## Seneste ændringer (13. december 2026)
 

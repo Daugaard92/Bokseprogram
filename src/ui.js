@@ -906,6 +906,7 @@ const ovKey = (n) => n.trim().toLowerCase();
 const ovSrc = (e) => e.egen ? 'Egen øvelse' : '';
 function ovShell() {
   return `<div class="lib-top"><div><h2 class="h2">Øvelser</h2><p class="hint">Alle øvelser fra dine noter, bøgerne og dine egne. Ret kropsdel, type, udstyr og kategorier, så de tilfældige øvelser i blokkene rammer rigtigt. Sæt flueben ved øvelser for at bygge en blok af dem eller lægge dem i en blok i programmet.</p></div><button class="btn primary" type="button" data-ov="new">Ny øvelse</button></div>
+  <div class="ov-hq"><b>Ny 3D-figur (prøve)</b>${HQ.NAMES.map(n => `<button class="btn" type="button" data-hqopen="${esc(n)}">${esc(n.replace(/^./, c => c.toUpperCase()))}</button>`).join('')}<p class="hint">Øvelser, der er lavet i den nye kvalitet. Træk for at dreje figuren, knib eller rul for at zoome. Flere kommer løbende.</p></div>
   <div class="ov-f"><div class="wide"><label class="lab" for="ov-q">Søg</label><input class="field" id="ov-q" type="search" autocomplete="off" value="${esc(OVF.q)}"></div>
   <div><label class="lab" for="ov-del">Kropsdel</label><select id="ov-del" data-ovf="del"><option value="">Alle</option>${DELE.map(([k, n]) => `<option value="${k}" ${OVF.del === k ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
   <div><label class="lab" for="ov-typ">Type</label><select id="ov-typ" data-ovf="typ"><option value="">Alle</option>${TYPER.map(([k, n]) => `<option value="${k}" ${OVF.typ === k ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
@@ -1268,3 +1269,14 @@ setOvx(ovx); setCustom(custom, pref); calcBase();
 prog = emptyProg(); drawSettings(); drawSaved(); drawProg(); route(); cloudInit();
 /* Når appen kommer frem igen (telefonen låses op, fanen vælges), hentes skyen igen, højst hvert halve minut, så en kladde fra pc'en dukker op uden genindlæsning. */
 let cloudSeen = Date.now(); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && cloudRef && Date.now() - cloudSeen > 30000) { cloudSeen = Date.now(); cloudInit(); } });
+
+/* Figur i høj kvalitet (prøve): åbn, skift øvelse, tempo, luk */
+document.addEventListener('click', (e) => {
+  const o = e.target.closest('[data-hqopen]'); if (o) { HQ.open(o.dataset.hqopen); return; }
+  const x = e.target.closest('#hq [data-hqx]'); if (x) { HQ.show(x.dataset.hqx); return; }
+  const sp = e.target.closest('#hq [data-hqsp]'); if (sp) { HQ.setSpeed(+sp.dataset.hqsp); return; }
+  if (e.target.closest('#hq [data-hqclose]')) { $('hq').close(); return; }
+});
+$('hq').addEventListener('close', () => HQ.close());
+$('hq-ex').innerHTML = HQ.NAMES.map(n => `<button type="button" data-hqx="${esc(n)}">${esc(n.replace(/^./, c => c.toUpperCase()))}</button>`).join('');
+addEventListener('resize', () => { if ($('hq').open && HQ.R) { const cv = $('hq-cv'); HQ.R.renderer.setSize(cv.clientWidth, cv.clientHeight, false); HQ.R.cam.aspect = cv.clientWidth / cv.clientHeight; HQ.R.cam.updateProjectionMatrix(); } });

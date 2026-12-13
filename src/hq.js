@@ -1,0 +1,210 @@
+/* ===== Figur i høj kvalitet (prøve): rigget 3D-model (Mixamos X Bot, hentet af Mathias) styret af vores led =====
+   Vises i dialogen #hq fra Bibliotek → Øvelser ("Ny 3D-figur"). Zoom og rotation med OrbitControls.
+   three.js r149 hentes som ES-moduler fra jsDelivr (importmap i head.css.html) første gang, dialogen åbnes.
+   Øvelserne i HQEX er lavet i hånden efter beskrivelsen, i modellens egne mål (meter), se src/tools/fig-hq/README.md. */
+const HQ = (() => {
+  let T = null, R = null, busy = null, cur = null, B = null, t0 = 0, speed = 1, raf = 0;
+  const st = {};
+  const MAT_H = 0.01, WR = 0.035;
+
+  /* ---------- øvelser ---------- */
+  /* Alle mål i meter i modellens rum; figuren vender mod +z, x+ er modellens venstre side (vores "r"). */
+  function exercises(D) {
+    const S0 = D.hipY / 0.86, k = 1 / S0, dist2 = D.thigh;
+    const v = (a) => a && a.map(x => x * k);
+    const K = (o) => ({ ...o, p: v(o.p), fr: v(o.fr), fl: v(o.fl), hr: v(o.hr), hl: v(o.hl), kr: v(o.kr), kl: v(o.kl) });
+    const LEGH = D.leg + D.hipToLegY, SPAN = LEGH + D.hipToArmY, BK = -D.hipToArmZ;
+    /* lige krop fra ankel til skulder: vinkel th over vandret; ANK = anklens højde på tæerne */
+    const plankAt = (ys, ANK) => { const shY = (th) => ANK + Math.sin(th) * SPAN + Math.cos(th) * BK; let lo = 0, hi = 1.3; for (let i = 0; i < 50; i++) { const m = (lo + hi) / 2; (shY(m) < ys ? lo = m : hi = m); } return lo; };
+    const ext = (th) => Math.cos(th) * SPAN - Math.sin(th) * BK;
+    const body = (th, ankZ, ANK) => ({ p: [0, ANK + Math.sin(th) * LEGH, ankZ + Math.cos(th) * LEGH], lean: 90 - th * 180 / Math.PI });
+    const reach = (hx) => WR + Math.sqrt((D.arm * 0.985) ** 2 - (hx - D.armX) ** 2);
+    const camSide = { p: [-2.7, 1.1, 1.9], t: [0, 0.3, -0.55] };
+    const tuck = [0.35, 0.25, -1]; /* albuerne ind langs kroppen, bagud mod fødderne */
+
+    /* Armbøjninger: hænderne under skuldrene, albuerne ind til kroppen, kroppen lige; 1,1 sek. ned, 0,75 sek. op */
+    const ANK = 0.15, HX = 0.19, FX = 0.085;
+    const thTop = plankAt(reach(HX), ANK), ankZ = -ext(thTop);
+    const pk = (th, head, hx = HX) => K({ ...body(th, ankZ, ANK), head, fr: [FX, ANK, ankZ], fl: [-FX, ANK, ankZ], hr: [hx, 0, 0], hl: [-hx, 0, 0] });
+    const PTOP = pk(thTop, 6), PBOT = pk(plankAt(0.31, ANK), -2);
+
+    /* Planke på underarmene: albuerne under skuldrene, underarmene fladt frem, kroppen lige, rolig vejrtrækning */
+    const UA = D.upper, FA = D.fore;
+    const thP = plankAt(0.055 + UA, ANK), ankP = -ext(thP) - 0.0;
+    const shZ = ankP + ext(thP); /* skulderens z */
+    const pl = (dy) => { const b = body(thP, ankP, ANK); b.p[1] += dy; return K({ ...b, head: 4, fr: [FX, ANK, ankP], fl: [-FX, ANK, ankP], hr: [0.11, 0, shZ + FA * 0.97], hl: [-0.11, 0, shZ + FA * 0.97] }); };
+
+    /* Squats: fødder i skulderbredde, dybt med hælene i gulvet, knæene ikke forbi tæerne, armene frem som balance */
+    const SX = 0.16, SA = D.ankY;
+    const sq = (hip, lean, head, hy, hz) => K({ p: hip, lean, head, fr: [SX, SA, 0], fl: [-SX, SA, 0], hr: [0.17, hy, hz], hl: [-0.17, hy, hz] });
+    const STOP = sq([0, D.hipY, -0.01], 2, 0, 1.36, 0.42), SBOT = sq([0, 0.56, -0.30], 38, -28, 0.98, 0.50), SMID = sq([0, 0.82, -0.16], 20, -14, 1.2, 0.47);
+
+    /* Mountain climbers: høj planke, knæene skiftevis op mod brystet i højt tempo, hofterne lave */
+    const hipJ = PTOP.p.map(x => x * S0); /* hoftens placering i høj planke */
+    const inF = (x) => [x, 0.15, hipJ[2] + 0.10], outF = (x) => [x, ANK, ankZ];
+    /* knæene får deres egen bane (kr/kl): frem mod brystet, aldrig ned i gulvet */
+    const hz = hipJ[2], hy = hipJ[1] - D.hipToLegY;
+    const mc = (r, l, dy, kr, kl) => { const b = body(thTop, ankZ, ANK); const p = [0, hipJ[1] + dy, hz + 0.02];
+      const shY = b.p[1] + Math.sin(thTop) * D.hipToArmY, shZ0 = b.p[2] + Math.cos(thTop) * D.hipToArmY; /* skulderen bliver, hvor den er */
+      const lean = 90 - Math.atan2(shY - p[1], shZ0 - p[2]) * 180 / Math.PI;
+      return K({ p, lean, head: 8, fr: r, fl: l, hr: [HX, 0, 0], hl: [-HX, 0, 0], kr, kl }); };
+    const UP_SW = 0.15, TH = D.upper > 0 ? dist2 : 0; /* hoften løftes kort i skiftet, så knæet kan passere under kroppen */
+    const kAng = (x, a, up) => [x, hy + up - TH * Math.cos(a), hz + TH * Math.sin(a)];
+    const kIn = (x) => [x, hy - 0.08, hz + 0.43], kOut = (x) => [x, hy * 0.55, (hz + ankZ) / 2];
+    const MA = mc(inF(FX), outF(-FX), 0, kIn(FX), kOut(-FX)), MB = mc(outF(FX), inF(-FX), 0, kOut(FX), kIn(-FX)),
+      zAt = (f) => inF(0)[2] + (ankZ - inF(0)[2]) * f,
+      M1 = mc([FX, 0.22, zAt(0.75)], [-FX, 0.24, zAt(0.3)], UP_SW, kAng(FX, -0.55, UP_SW), kAng(-FX, 0.55, UP_SW)), M2 = mc([FX, 0.24, zAt(0.3)], [-FX, 0.22, zAt(0.75)], UP_SW, kAng(FX, 0.55, UP_SW), kAng(-FX, -0.55, UP_SW));
+
+    /* Burpees: stå, hænderne i gulvet, hop tilbage i planke, armbøjning, hop frem, spring op med armene over hovedet */
+    const FZ = -0.42, BX = 0.15;
+    const stand = K({ p: [0, D.hipY, FZ], lean: 0, head: 0, fr: [BX, SA, FZ], fl: [-BX, SA, FZ], hr: [0.24, 0.86, FZ + 0.02], hl: [-0.24, 0.86, FZ + 0.02] });
+    const crouch = K({ p: [0, 0.45, FZ - 0.04], lean: 82, head: -20, fr: [BX, SA, FZ], fl: [-BX, SA, FZ], hr: [HX, 0, 0], hl: [-HX, 0, 0] });
+    const az = FZ + (ankZ - FZ) * 0.72, pt = PTOP.p.map(x => x * S0), apz = (FZ - 0.06 + pt[2]) / 2, apy = (0.47 + pt[1]) / 2 + 0.14, shT = [pt[1] + Math.sin(thTop) * D.hipToArmY, pt[2] + Math.cos(thTop) * D.hipToArmY], /* hoften løftes i hoppet, skulderen bliver over hænderne */
+      air1 = K({ p: [0, apy, apz], lean: 90 - Math.atan2(shT[0] - apy, shT[1] - apz) * 180 / Math.PI, head: -5, fr: [FX + 0.03, 0.3, az], fl: [-FX - 0.03, 0.3, az], hr: [HX, 0, 0], hl: [-HX, 0, 0], kr: [FX + 0.03, 0.22, pt[2] + 0.05], kl: [-FX - 0.03, 0.22, pt[2] + 0.05] }); /* benene skydes bagud i luften, næsten strakte */
+    const jump = K({ p: [0, D.hipY + 0.17, FZ + 0.02], lean: -2, head: 0, fr: [BX, SA + 0.19, FZ], fl: [-BX, SA + 0.19, FZ], hr: [0.2, 2.16, FZ + 0.06], hl: [-0.2, 2.16, FZ + 0.06] });
+    const land = K({ p: [0, D.hipY - 0.12, FZ - 0.05], lean: 12, head: -6, fr: [BX, SA, FZ], fl: [-BX, SA, FZ], hr: [0.24, 1.0, FZ + 0.25], hl: [-0.24, 1.0, FZ + 0.25] });
+
+    return {
+      'armbøjninger': { s: [[PTOP, 0.35], [PTOP, 1.1], [PBOT, 0.12], [PBOT, 0.75]], cam: camSide, armPole: tuck },
+      'planke': { s: [[pl(0), 1.6], [pl(0.006), 1.6]], cam: { p: [-2.5, 0.9, 1.7], t: [0, 0.25, -0.5] }, armPole: [0, -1, 0] },
+      'squats': { s: [[STOP, 0.4], [STOP, 0.6], [SMID, 0.6], [SBOT, 0.2], [SBOT, 0.9]], cam: { p: [-2.7, 1.3, 3.2], t: [0, 0.85, -0.1] }, legPole: [0.25, 0, 1], flat: true },
+      'mountain climbers': { s: [[MA, 0.12], [M1, 0.09], [MB, 0.12], [M2, 0.09]], cam: camSide, legPole: [0, 0.25, 1], armPole: tuck },
+      'burpees': { s: [[stand, 0.3], [crouch, 0.25], [crouch, 0.15], [air1, 0.15], [PTOP, 0.2], [PTOP, 0.45], [PBOT, 0.1], [PBOT, 0.35], [PTOP, 0.15], [air1, 0.15], [crouch, 0.3], [jump, 0.3], [land, 0.3]], cam: { p: [-4.4, 1.7, 3.4], t: [0, 1.0, -0.6] }, armPole: tuck, legPole: [0, -0.3, 1], flat: true },
+    };
+  }
+  const NAMES = ['armbøjninger', 'squats', 'planke', 'mountain climbers', 'burpees'];
+
+  /* ---------- three.js og modellen ---------- */
+  async function load() {
+    if (R) return R; if (busy) return busy;
+    busy = (async () => {
+      const THREE = await import('three'); T = THREE;
+      const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js');
+      const { OrbitControls } = await import('three/addons/controls/OrbitControls.js');
+      THREE.ColorManagement.legacyMode = false;
+      const cv = document.getElementById('hq-cv');
+      const renderer = new THREE.WebGLRenderer({ antialias: true, canvas: cv });
+      renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.outputEncoding = THREE.sRGBEncoding; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+      renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(30, 1, 0.1, 50);
+      const ctl = new OrbitControls(cam, cv); ctl.enableDamping = true; ctl.minDistance = 1.2; ctl.maxDistance = 7; ctl.maxPolarAngle = 1.52;
+      scene.add(new THREE.HemisphereLight(0xdfe8ff, 0x0d0d0d, 0.5));
+      const key = new THREE.DirectionalLight(0xffffff, 2.3); key.position.set(-1.6, 3.2, 2.2); key.castShadow = true; key.shadow.mapSize.set(2048, 2048);
+      Object.assign(key.shadow.camera, { left: -1.8, right: 1.8, top: 1.8, bottom: -1.8, near: 0.5, far: 9 }); key.shadow.bias = -0.0004; key.shadow.normalBias = 0.02; scene.add(key); scene.add(key.target);
+      const rim = new THREE.DirectionalLight(0x37e6ff, 1.0); rim.position.set(2.0, 2.6, -2.5); scene.add(rim);
+      const rim2 = new THREE.DirectionalLight(0xc8ff00, 0.7); rim2.position.set(-2.5, 2.2, -2.0); scene.add(rim2);
+      const floor = new THREE.Mesh(new THREE.CircleGeometry(5, 64), new THREE.MeshStandardMaterial({ color: 0x060607, roughness: 1 })); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
+      const sh = new THREE.Shape(), w = 0.62, l = 2.0, r = 0.05; sh.moveTo(-w / 2 + r, -l / 2); sh.lineTo(w / 2 - r, -l / 2); sh.quadraticCurveTo(w / 2, -l / 2, w / 2, -l / 2 + r); sh.lineTo(w / 2, l / 2 - r); sh.quadraticCurveTo(w / 2, l / 2, w / 2 - r, l / 2); sh.lineTo(-w / 2 + r, l / 2); sh.quadraticCurveTo(-w / 2, l / 2, -w / 2, l / 2 - r); sh.lineTo(-w / 2, -l / 2 + r); sh.quadraticCurveTo(-w / 2, -l / 2, -w / 2 + r, -l / 2);
+      const mat = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: 0.008, bevelEnabled: true, bevelThickness: 0.002, bevelSize: 0.003, bevelSegments: 2 }), new THREE.MeshStandardMaterial({ color: 0x15171a, roughness: 0.9 }));
+      mat.rotation.x = -Math.PI / 2; mat.position.z = -0.45; mat.receiveShadow = true; scene.add(mat);
+      { const c = document.createElement('canvas'); c.width = c.height = 512; const g = c.getContext('2d'); g.fillStyle = '#0d0d0d'; g.fillRect(0, 0, 512, 512);
+        let q = g.createRadialGradient(170, 300, 10, 170, 300, 330); q.addColorStop(0, 'rgba(200,255,0,.10)'); q.addColorStop(1, 'rgba(200,255,0,0)'); g.fillStyle = q; g.fillRect(0, 0, 512, 512);
+        q = g.createRadialGradient(380, 180, 10, 380, 180, 300); q.addColorStop(0, 'rgba(55,230,255,.10)'); q.addColorStop(1, 'rgba(55,230,255,0)'); g.fillStyle = q; g.fillRect(0, 0, 512, 512);
+        const tx = new THREE.CanvasTexture(c); tx.encoding = THREE.sRGBEncoding; scene.background = tx; }
+      scene.fog = new THREE.Fog(0x0d0d0d, 5, 10);
+      const bin = atob(XBOT_B64), buf = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
+      const gltf = await new Promise((ok, bad) => new GLTFLoader().parse(buf.buffer, '', ok, bad));
+      const man = gltf.scene; scene.add(man);
+      man.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false;
+        o.material = /Joints/.test(o.name) ? new THREE.MeshStandardMaterial({ color: 0xc8ff00, roughness: 0.35, emissive: 0x2a3500 }) : new THREE.MeshStandardMaterial({ color: 0x2a2d33, roughness: 0.42, metalness: 0.15 }); } });
+      const Bn = {}; man.traverse(o => { if (o.isBone) Bn[o.name.replace(/^mixamorig:?/, '')] = o; });
+      man.updateMatrixWorld(true);
+      const bindPos = {}, bindQ = {}, bindL = {}; for (const n in Bn) { bindPos[n] = Bn[n].getWorldPosition(new THREE.Vector3()); bindQ[n] = Bn[n].getWorldQuaternion(new THREE.Quaternion()); bindL[n] = Bn[n].quaternion.clone(); }
+      const dist = (a, b) => bindPos[a].distanceTo(bindPos[b]);
+      const D = { thigh: dist('LeftUpLeg', 'LeftLeg'), hipY: bindPos.Hips.y, leg: dist('LeftUpLeg', 'LeftLeg') + dist('LeftLeg', 'LeftFoot'), upper: dist('LeftArm', 'LeftForeArm'), fore: dist('LeftForeArm', 'LeftHand'), arm: dist('LeftArm', 'LeftForeArm') + dist('LeftForeArm', 'LeftHand'),
+        ball: dist('LeftFoot', 'LeftToeBase'), hipToArmY: bindPos.LeftArm.y - bindPos.Hips.y, hipToArmZ: bindPos.LeftArm.z - bindPos.Hips.z, hipToLegY: bindPos.Hips.y - bindPos.LeftUpLeg.y, armX: bindPos.LeftArm.x, ankY: bindPos.LeftFoot.y };
+      R = { THREE, renderer, scene, cam, ctl, mat, key, man, Bn, bindPos, bindQ, bindL, D, EX: exercises(D) };
+      return R;
+    })();
+    return busy;
+  }
+
+  /* ---------- overførsel af vores led til modellens knogler ---------- */
+  function poseAt(t) {
+    const THREE = T, { Bn, bindPos, bindQ, bindL, D } = R, V = (o) => new THREE.Vector3(o.x, o.y, o.z), UP = (y) => new THREE.Vector3(0, y, 0);
+    const X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(0, 0, 1);
+    const frameQ = (d, s) => { const x = d.clone().normalize(), y = s.clone().sub(x.clone().multiplyScalar(s.dot(x))).normalize(), z = new THREE.Vector3().crossVectors(x, y); return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, z)); };
+    const aimQ = (d0, s0, d1, s1) => frameQ(d1, s1).multiply(frameQ(d0, s0).invert());
+    const setWorld = (n, q) => { const b = Bn[n], pq = b.parent.getWorldQuaternion(new THREE.Quaternion()); b.quaternion.copy(pq.invert().multiply(q)); b.updateMatrixWorld(true); };
+    const aim = (n, child, d1, s1, s0) => setWorld(n, aimQ(bindPos[child].clone().sub(bindPos[n]), s0, d1, s1).multiply(bindQ[n].clone()));
+    const wp = (n) => Bn[n].getWorldPosition(new THREE.Vector3());
+    const bendOut = (a, m, e, fb) => { const l = e.clone().sub(a).normalize(), am = m.clone().sub(a), o = am.sub(l.multiplyScalar(am.dot(l))); return o.length() > 0.015 ? o.normalize() : fb.clone().normalize(); };
+    const twoBone = (up, mid, end, target, pole) => { const a = wp(up), l1 = a.distanceTo(wp(mid)), l2 = wp(mid).distanceTo(wp(end)); let d = target.clone().sub(a); const Dd = Math.min(Math.max(d.length(), Math.abs(l1 - l2) + 1e-3), l1 + l2 - 1e-4); d.normalize();
+      const ca = (l1 * l1 + Dd * Dd - l2 * l2) / (2 * l1 * Dd), sa = Math.sqrt(Math.max(0, 1 - ca * ca)), p = pole.clone().sub(d.clone().multiplyScalar(pole.dot(d))).normalize();
+      return { mid: a.clone().add(d.clone().multiplyScalar(ca * l1)).add(p.multiplyScalar(sa * l1)), end: a.clone().add(d.multiplyScalar(Dd)) }; };
+    const liftHips = (dy) => { const w = wp('Hips'); w.y += dy; Bn.Hips.position.copy(Bn.Hips.parent.worldToLocal(w)); Bn.Hips.updateMatrixWorld(true); };
+
+    const J0 = AN3.solve(AN3.at(B.seq, t, B.lift), null, t, []), J = {}, sc = R.D.hipY / 0.86;
+    for (const k in J0) { const v = J0[k]; if (v && typeof v.x === 'number') J[k] = ['fwd', 'up', 'hfwd', 'right'].includes(k) ? V(v) : V(v).multiplyScalar(sc); }
+    Bn.Hips.position.copy(Bn.Hips.parent.worldToLocal(J.pelvis.clone().add(UP(MAT_H)))); Bn.Hips.updateMatrixWorld(true);
+    const spineD = J.neck.clone().sub(J.pelvis), Rh = aimQ(Y, X, spineD, J.hipR.clone().sub(J.hipL)), Rs = aimQ(Y, X, spineD, J.shR.clone().sub(J.shL));
+    setWorld('Hips', Rh.clone().multiply(bindQ.Hips.clone()));
+    [['Spine', 0.33], ['Spine1', 0.66], ['Spine2', 1]].forEach(([n, f]) => setWorld(n, Rh.clone().slerp(Rs, f).multiply(bindQ[n].clone())));
+    const nk = J.head.clone().sub(J.neck); aim('Neck', 'Head', nk, J.hfwd, Z); aim('Head', 'HeadTop_End', nk, J.hfwd, Z);
+    for (const S of ['Left', 'Right']) {
+      const s = S === 'Left' ? 'R' : 'L', sg = S === 'Left' ? 1 : -1;
+      /* arm */
+      const sh = wp(S + 'Arm'), onF = J['hand' + s].y < 0.06;
+      let hand = J['hand' + s].clone().add(UP(MAT_H + (onF ? WR : 0)));
+      if (onF) { const Rr = D.arm * 0.99, dy = sh.y - hand.y, hv = new THREE.Vector3(hand.x - sh.x, 0, hand.z - sh.z), hl = hv.length(), mx = Math.sqrt(Math.max(0, Rr * Rr - dy * dy)); if (hl > mx) { hand.x = sh.x + hv.x * mx / hl; hand.z = sh.z + hv.z * mx / hl; } }
+      const ap = B.armPole ? new THREE.Vector3(B.armPole[0] * sg, B.armPole[1], B.armPole[2]) : null;
+      const out = ap || bendOut(J['sh' + s], J['elb' + s], J['hand' + s], J.fwd.clone().negate());
+      const ik = twoBone(S + 'Arm', S + 'ForeArm', S + 'Hand', hand, out), out2 = bendOut(sh, ik.mid, ik.end, out);
+      aim(S + 'Arm', S + 'ForeArm', ik.mid.clone().sub(sh), out2.clone().negate(), Z);
+      aim(S + 'ForeArm', S + 'Hand', ik.end.clone().sub(ik.mid), out2.clone().negate(), Z);
+      if (onF) { const hd = J.neck.clone().sub(J.pelvis).setY(0); if (hd.length() < 0.1) hd.copy(J.fwd).setY(0); hd.normalize().applyAxisAngle(Y, 0.18 * sg); aim(S + 'Hand', S + 'HandMiddle1', hd, UP(-1), UP(-1)); }
+      else aim(S + 'Hand', S + 'HandMiddle1', ik.end.clone().sub(ik.mid), out2.clone().negate(), Z);
+      /* ben */
+      const hip = wp(S + 'UpLeg'), ank = J['ank' + s].clone().add(UP(MAT_H));
+      let lp = B.legPole ? new THREE.Vector3(B.legPole[0] * sg, B.legPole[1], B.legPole[2]) : null;
+      const kt = kneeAt(t, s); if (kt) { const mid = hip.clone().add(ank).multiplyScalar(0.5); lp = kt.sub(mid); }
+      const kn = lp || bendOut(J['hip' + s], J['knee' + s], J['ank' + s], J.fwd);
+      const lk = twoBone(S + 'UpLeg', S + 'Leg', S + 'Foot', ank, kn), kn2 = bendOut(hip, lk.mid, lk.end, kn);
+      aim(S + 'UpLeg', S + 'Leg', lk.mid.clone().sub(hip), kn2, Z); aim(S + 'Leg', S + 'Foot', lk.end.clone().sub(lk.mid), kn2, Z);
+      /* fod: flad på gulvet (squat, stående) eller vinkelret på skinnebenet og vippet, til tåen rører måtten */
+      const shin = lk.end.clone().sub(lk.mid).normalize(), toeH = J['toe' + s].clone().sub(J['ank' + s]).setY(0);
+      if (B.flat && lk.end.y < D.ankY + MAT_H + 0.03 && shin.y < -0.5) {
+        const b0 = bindPos[S + 'ToeBase'].clone().sub(bindPos[S + 'Foot']), ang = Math.atan2(toeH.x, toeH.z); aim(S + 'Foot', S + 'ToeBase', b0.applyAxisAngle(Y, ang), Y, Y);
+        Bn[S + 'ToeBase'].quaternion.copy(bindL[S + 'ToeBase']); Bn[S + 'ToeBase'].updateMatrixWorld(true);
+      } else {
+        let perp = UP(-1).sub(shin.clone().multiplyScalar(-shin.y)); if (perp.length() < 0.2) perp = toeH.clone(); perp.normalize();
+        const rd = shin.y < 0 ? shin.clone().negate() : shin; let fd = perp.clone();
+        for (let i = 0; i < 40 && lk.end.y + fd.y * D.ball < MAT_H + 0.03; i++) fd = perp.clone().multiplyScalar(Math.cos(i * 0.04)).add(rd.clone().multiplyScalar(Math.sin(i * 0.04))).normalize();
+        aim(S + 'Foot', S + 'ToeBase', fd, lk.mid.clone().sub(lk.end), Y);
+        const ball = wp(S + 'ToeBase');
+        if (ball.y < MAT_H + 0.05 && fd.y < -0.5) { const td = J.neck.clone().sub(J.pelvis).setY(0); if (td.length() < 0.1) td.copy(fd).setY(0); td.normalize(); td.y = -Math.max(0, ball.y - MAT_H - 0.012) / 0.06; aim(S + 'ToeBase', S + 'Toe_End', td, Y, Y); }
+        else { Bn[S + 'ToeBase'].quaternion.copy(bindL[S + 'ToeBase']); Bn[S + 'ToeBase'].updateMatrixWorld(true); }
+      }
+    }
+    let lowY = 1e9; for (const n of ['LeftToe_End', 'RightToe_End', 'LeftHandMiddle1', 'RightHandMiddle1', 'Head']) lowY = Math.min(lowY, wp(n).y);
+    if (lowY < MAT_H + 0.005) liftHips(MAT_H + 0.005 - lowY);
+  }
+
+  /* knæets mål mellem nøglestillingerne (samme blødning som AN3) */
+  function kneeAt(t, s) { const seq = B.raw, kk = 'k' + s.toLowerCase(); if (!seq || !seq.some(x => x[0][kk])) return null; const tot = seq.reduce((a, x) => a + x[1], 0); t = ((t % tot) + tot) % tot;
+    for (let i = 0; i < seq.length; i++) { const d = seq[i][1]; if (t < d) { let a = seq[i][0][kk], b = seq[(i + 1) % seq.length][0][kk]; if (!a && !b) return null; a = a || b; b = b || a;
+      const u = t / d, e = u * u * (3 - 2 * u), f = R.D.hipY / 0.86;
+      return new T.Vector3(a[0] + (b[0] - a[0]) * e, a[1] + (b[1] - a[1]) * e, a[2] + (b[2] - a[2]) * e).multiplyScalar(f).add(new T.Vector3(0, MAT_H, 0)); } t -= d; } return null; }
+
+  /* ---------- dialogen ---------- */
+  function size() { const cv = document.getElementById('hq-cv'), w = cv.clientWidth, h = cv.clientHeight; if (!w || !h) return; R.renderer.setSize(w, h, false); R.cam.aspect = w / h; R.cam.updateProjectionMatrix(); }
+  function frame() { raf = requestAnimationFrame(frame); if (!B) return; const t = HQ.paused != null ? HQ.paused : (performance.now() - t0) / 1000 * speed; poseAt(t); R.ctl.update(); R.renderer.render(R.scene, R.cam); }
+  function show(name) {
+    cur = name; const sp = R.EX[name]; B = AN3.build({ s: sp.s }); Object.assign(B, { armPole: sp.armPole, legPole: sp.legPole, flat: sp.flat, raw: sp.s }); for (const k in st) delete st[k]; t0 = performance.now();
+    const f = Math.max(1, 1.15 / (R.cam.aspect || 1)); /* smal skærm: kameraet længere væk, så hele figuren er med */
+    R.cam.position.set(...sp.cam.p.map((x, i) => sp.cam.t[i] + (x - sp.cam.t[i]) * f)); R.ctl.target.set(...sp.cam.t); R.ctl.update();
+    const e = (typeof OEV === 'function' ? OEV() : []).find(x => x.n.toLowerCase() === name);
+    document.getElementById('hq-h').textContent = e ? e.n : name; document.getElementById('hq-d').textContent = e ? e.desc : '';
+    document.querySelectorAll('#hq [data-hqx]').forEach(b => b.classList.toggle('on', b.dataset.hqx === name));
+  }
+  async function open(name) {
+    const dlg = document.getElementById('hq'); if (!dlg.open) dlg.showModal();
+    document.getElementById('hq-load').hidden = false;
+    try { await load(); } catch (e) { document.getElementById('hq-load').textContent = 'Figuren kunne ikke hentes. Den kræver net første gang.'; return; }
+    document.getElementById('hq-load').hidden = true;
+    size(); show(name || cur || NAMES[0]); cancelAnimationFrame(raf); frame();
+  }
+  function close() { cancelAnimationFrame(raf); raf = 0; }
+  function setSpeed(x) { speed = x; t0 = performance.now(); document.querySelectorAll('#hq [data-hqsp]').forEach(b => b.classList.toggle('on', +b.dataset.hqsp === x)); }
+  return { open, close, show, setSpeed, NAMES, get R() { return R; }, paused: null, report: () => { const o = {}; for (const n of ['LeftHand', 'RightHand', 'LeftToe_End', 'RightToe_End', 'LeftFoot', 'RightFoot', 'LeftLeg', 'RightLeg', 'Head', 'Hips']) o[n] = +R.Bn[n].getWorldPosition(new T.Vector3()).y.toFixed(3); return o; } };
+})();
