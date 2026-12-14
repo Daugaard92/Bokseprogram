@@ -1180,6 +1180,13 @@ function drawSugg() {
 }
 const edList = () => ED.def.kind === 'iv' ? ED.def.items : ED.def.kind === 'pair' ? ED.def.rows : ED.def.steps;
 const edBlank = () => ED.def.kind === 'iv' ? '' : ED.def.kind === 'pair' ? ['', ''] : { l: '', s: 30, k: 'w' };
+/* Nyt arbejdstrin i en tidsplan, der følger mønsteret: samme sekunder som det sidste arbejdstrin, og står der en pause før det, gentages pausen først. Giver trinets plads. */
+function seqPush(L, l) {
+  let w = -1; for (let i = L.length - 1; i >= 0; i--) if (L[i].k === 'w' && L[i].l) { w = i; break; }
+  const ref = w >= 0 ? L[w] : null, pause = w > 0 && L[w - 1].k === 'r' ? L[w - 1] : null;
+  if (pause && L.length && L[L.length - 1].k === 'w') L.push({ ...pause });
+  L.push({ l: l || '', s: ref ? ref.s : 30, k: 'w' }); return L.length - 1;
+}
 function edSum() { try { const c = compile({ ...ED.def, id: 'preview' }), secs = c.make(mulberry(7)).segs.reduce((a, x) => a + x.s, 0); $('ed-sum').textContent = `Varighed: ${mmss(secs)} min.`; } catch (e) { $('ed-sum').textContent = ''; } }
 function switchKind(k) {
   const d = ED.def, from = d.kind; if (k === from) return; const blank = (k === 'iv' ? d.items.every(x => !x) : k === 'pair' ? d.rows.every(r => !r[0] && !r[1]) : d.steps.every(x => !x.l));
@@ -1242,15 +1249,15 @@ $('ed').addEventListener('click', (e) => {
   if (pk) { const en = EX.res[+pk.dataset.pick], d = ED.def; if (!en) return;
     if (d.kind === 'iv') { const i = d.items.findIndex(x => !x); if (i >= 0) d.items[i] = en.n; else d.items.push(en.n); }
     else if (d.kind === 'pair') { const col = en.src === 'slag' ? 0 : ED.col === 0 ? 0 : 1, i = d.rows.findIndex(r => !r[col]); if (i >= 0) d.rows[i][col] = en.n; else { const r = ['', '']; r[col] = en.n; d.rows.push(r); } }
-    else { const i = d.steps.findIndex(x => !x.l); if (i >= 0) d.steps[i].l = en.n; else d.steps.push({ l: en.n, s: 30, k: 'w' }); }
+    else { const i = d.steps.findIndex(x => !x.l); if (i >= 0) d.steps[i].l = en.n; else seqPush(d.steps, en.n); }
     drawEdType(); return toast(`"${en.n}" er lagt i blokken.`); }
   const sg = e.target.closest('[data-sug]');
-  if (sg) { const n = sg.dataset.sug, d = ED.def, L0 = edList(); if (d.kind === 'iv') { const i = L0.findIndex(x => !x); if (i >= 0) { L0[i] = n; ED.rs[i] = undefined; } else L0.push(n); } else if (d.kind === 'pair') { const i = L0.findIndex(r => !r[1]); if (i >= 0) L0[i][1] = n; else L0.push(['', n]); } else { const i = L0.findIndex(x => !x.l); if (i >= 0) L0[i].l = n; else L0.push({ l: n, s: 30, k: 'w' }); } drawEdType(); return toast(`"${n}" er lagt i blokken.`); }
+  if (sg) { const n = sg.dataset.sug, d = ED.def, L0 = edList(); if (d.kind === 'iv') { const i = L0.findIndex(x => !x); if (i >= 0) { L0[i] = n; ED.rs[i] = undefined; } else L0.push(n); } else if (d.kind === 'pair') { const i = L0.findIndex(r => !r[1]); if (i >= 0) L0[i][1] = n; else L0.push(['', n]); } else { const i = L0.findIndex(x => !x.l); if (i >= 0) L0[i].l = n; else seqPush(L0, n); } drawEdType(); return toast(`"${n}" er lagt i blokken.`); }
   const dc = e.target.closest('[data-dice]'); if (dc) return exDice(dc.dataset.k, dc.dataset.dice);
   const btn = e.target.closest('[data-ed]'); if (!btn) return; const act = btn.dataset.ed, i = +btn.dataset.i, L = edList();
   if (act === 'close') return closeEditor();
   if (act === 'full') { ED.slim = false; drawEditor(); return; }
-  if (act === 'addrow') { const i = L.length; L.push(edBlank()); ED.rs[i] = { del: '', typ: '' }; drawEdType(); const el = document.querySelector(`[data-rdel="${i}"]`); if (el) { el.focus(); el.scrollIntoView({ block: 'nearest' }); } return; }
+  if (act === 'addrow') { const i = ED.def.kind === 'seq' ? seqPush(L) : (L.push(edBlank()), L.length - 1); let pv = null; if (ED.def.kind === 'seq') for (let j = i - 1; j >= 0; j--) if (L[j].k === 'w' && L[j].l) { pv = rowState(j); break; } ED.rs[i] = pv ? { del: pv.del, typ: pv.typ, fmt: pv.fmt } : { del: '', typ: '' }; drawEdType(); const el = document.querySelector(`[data-rdel="${i}"]`); if (el) { el.focus(); el.scrollIntoView({ block: 'nearest' }); } return; }
   if (act === 'addslot') { ED.rs[L.length] = { del: ED.add.del, typ: ED.add.typ, fmt: ED.add.fmt }; L.push(slotKey(ED.add)); drawEdType(); return toast('En tilfældig øvelse er lagt i blokken.'); }
   if (act === 'more') { ED.add.n += 24; return drawSugg(); }
   if (act === 'addrow') { L.push(edBlank()); drawEdType(); const ins = $('ed-type').querySelectorAll('.erow input.field'); const last = [...ins].filter(x => +x.dataset.row === L.length - 1)[0]; if (last) last.focus(); return; }
