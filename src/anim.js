@@ -343,7 +343,7 @@ function animSpec(n, own) {
 }
 /* Den nye figur (ANIM3D, anim3d-data.js) har forrang; øvelser uden en ny animation vises med den gamle. */
 function anim3dSpec(n) { if (typeof ANIM3D === 'undefined' || typeof AN3 === 'undefined') return null; const k = String(n).trim().toLowerCase(); let d = ANIM3D[k]; if (d === undefined && typeof OVCANON === 'function') d = ANIM3D[OVCANON(k)]; return d || null; }
-function animFor(n, own) { const key = n + '|' + (own || ''); if (!AN_CACHE.has(key)) { const s3 = own === 'none' ? null : anim3dSpec(n); let B = null; if (s3) { try { B = AN3.build(s3); } catch (e) { B = null; } } if (!B) { const sp = animSpec(n, own); B = sp ? anBuild(sp) : null; if (B) B.c = sp.c || ''; } AN_CACHE.set(key, B); } return AN_CACHE.get(key); }
+function animFor(n, own) { const key = n + '|' + (own || ''); if (!AN_CACHE.has(key)) { const s3 = own === 'none' ? null : anim3dSpec(n); let B = null; if (s3) { try { B = AN3.build(s3); } catch (e) { B = null; } } if (!B) { const sp = animSpec(n, own); B = sp ? anBuild(sp) : null; if (B) B.c = sp.c || ''; } if (B && !own && typeof HQ !== 'undefined') { const h = HQ.nameOf(n); if (h) B.hq = h; } /* lavet i den nye figur i høj kvalitet: den bruges i stedet for den gamle */ AN_CACHE.set(key, B); } return AN_CACHE.get(key); }
 /* Animation for en øvelse i programmet. */
 const animKey = (n) => { if (!n || isSlot(n)) return null; const e = typeof oevInfo === 'function' ? oevInfo(n) : {}; return animFor(String(n), e && e.anim); };
 const playBtn = (n) => animKey(n) ? `<button class="play" type="button" data-play="${esc(n)}" aria-label="Vis, hvordan ${esc(n)} laves" title="Vis bevægelsen">▶</button>` : '';

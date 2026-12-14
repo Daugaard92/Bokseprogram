@@ -834,8 +834,8 @@ const HQ = (() => {
       kneeAt.w = a && b ? 1 : a ? 1 - e : e; a = a || b; b = b || a; /* mangler målet i den ene stilling, glider vi over i standardretningen */
       return new T.Vector3(a[0] + (b[0] - a[0]) * e, a[1] + (b[1] - a[1]) * e, a[2] + (b[2] - a[2]) * e).multiplyScalar(f).add(new T.Vector3(0, MAT_H, 0)); } t -= d; } return null; }
 
-  function buildProps(list) {
-    const THREE = T, g = R.props; while (g.children.length) g.remove(g.children[0]);
+  function buildProps(list, g) {
+    const THREE = T;
     const M = (c, r = 0.6, m = 0.1) => new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: m });
     for (const o of list) {
       if (o.t === 'stool') { const W = o.w || 0.45, H = o.h || 0.4, D = o.d || 0.35;
@@ -855,15 +855,44 @@ const HQ = (() => {
   }
 
   /* ---------- dialogen ---------- */
-  function size() { const cv = document.getElementById('hq-cv'), w = cv.clientWidth, h = cv.clientHeight; if (!w || !h) return; R.renderer.setSize(w, h, false); R.cam.aspect = w / h; R.cam.updateProjectionMatrix(); }
+  function size() { const cv = document.getElementById('hq-cv'), w = cv.clientWidth, h = cv.clientHeight; if (!w || !h) return; R.renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); R.renderer.setSize(w, h, false); R.cam.aspect = w / h; R.cam.updateProjectionMatrix(); }
   function frame() { raf = requestAnimationFrame(frame); if (!B) return; const now = performance.now(); tAcc += Math.min(0.1, (now - t0) / 1000) * speed; t0 = now; const t = HQ.paused != null ? HQ.paused : tAcc; poseAt(t); R.ctl.update(); R.renderer.render(R.scene, R.cam); }
+  /* figurens tilstand for én øvelse (rekvisitter, greb, måtte, ting i rummet); bruges af dialogen og de små visninger */
+  const BC = {}, PC = {}; let applied = null;
+  function apply(name) {
+    if (applied === name) return; applied = name; const sp = R.EX[name];
+    if (!BC[name]) { const b = AN3.build({ s: sp.s }); Object.assign(b, { armPole: sp.armPole, legPole: sp.legPole, flat: sp.flat, raw: sp.s, twist: sp.twist || 0, goblet: sp.goblet, handOn: sp.handOn || 0, fing: sp.fing, handYaw: sp.handYaw, tip: sp.tip, kneel: sp.kneel, kneelH: sp.kneelH, rope: sp.rope, bar: sp.bar, ball: sp.ball }); BC[name] = b; }
+    B = BC[name]; R.gloves.forEach(g => { g.visible = !!sp.gloves; }); R.dbs.Left.visible = /[rb]/.test(sp.db || ''); R.dbs.Right.visible = /[lb]/.test(sp.db || '');
+    for (const S of ['Left', 'Right']) { const on = R.dbs[S].visible || !!sp.gloves || !!sp.bar ? 1 : (sp.fist || 0); for (const [b, q] of R.fist[S]) b.quaternion.copy(R.bindL[b.name.replace(/^mixamorig:?/, '')]).slerp(q, on); } /* fist: løst knyttede hænder (0–1), fx i løb */
+    R.mat.position.z = sp.mat != null ? sp.mat : -0.45; R.mat.position.x = sp.matX || 0; R.mat.rotation.z = sp.matRot ? Math.PI / 2 : 0;
+    if (!PC[name] && sp.scene && sp.scene.length) { PC[name] = new T.Group(); buildProps(sp.scene, PC[name]); R.props.add(PC[name]); }
+    R.props.children.forEach(c => { c.visible = c === PC[name]; });
+    for (const g of Object.values(R.dbs)) { g.position.copy(g.userData.home[0]); g.quaternion.copy(g.userData.home[1]); }
+  }
   function show(name) {
-    cur = name; const sp = R.EX[name]; B = AN3.build({ s: sp.s }); Object.assign(B, { armPole: sp.armPole, legPole: sp.legPole, flat: sp.flat, raw: sp.s, twist: sp.twist || 0, goblet: sp.goblet, handOn: sp.handOn || 0, fing: sp.fing, handYaw: sp.handYaw, tip: sp.tip, kneel: sp.kneel, kneelH: sp.kneelH, rope: sp.rope, bar: sp.bar, ball: sp.ball }); R.gloves.forEach(g => { g.visible = !!sp.gloves; }); R.dbs.Left.visible = /[rb]/.test(sp.db || ''); R.dbs.Right.visible = /[lb]/.test(sp.db || ''); for (const S of ['Left', 'Right']) { const on = R.dbs[S].visible || !!sp.gloves || !!sp.bar ? 1 : (sp.fist || 0); for (const [b, q] of R.fist[S]) b.quaternion.copy(R.bindL[b.name.replace(/^mixamorig:?/, '')]).slerp(q, on); } /* fist: løst knyttede hænder (0–1), fx i løb */ R.mat.position.z = sp.mat != null ? sp.mat : -0.45; R.mat.position.x = sp.matX || 0; buildProps(sp.scene || []); for (const g of Object.values(R.dbs)) { g.position.copy(g.userData.home[0]); g.quaternion.copy(g.userData.home[1]); } R.mat.rotation.z = sp.matRot ? Math.PI / 2 : 0; for (const k in st) delete st[k]; t0 = performance.now(); tAcc = 0;
+    cur = name; applied = null; apply(name); const sp = R.EX[name]; for (const k in st) delete st[k]; t0 = performance.now(); tAcc = 0;
     const f = Math.max(1, 1.15 / (R.cam.aspect || 1)); /* smal skærm: kameraet længere væk, så hele figuren er med */
     R.cam.position.set(...sp.cam.p.map((x, i) => sp.cam.t[i] + (x - sp.cam.t[i]) * f)); R.ctl.target.set(...sp.cam.t); R.ctl.update();
     const e = (typeof OEV === 'function' ? OEV() : []).find(x => x.n.toLowerCase() === name);
     document.getElementById('hq-h').textContent = e ? e.n : name; document.getElementById('hq-d').textContent = e ? e.desc : '';
   }
+  /* ---------- små visninger: hover-vinduerne og timeren ----------
+     Der tegnes i dialogens tegneflade (mens dialogen er lukket) og kopieres over i en <canvas> i elementet. */
+  function draw(el, name, time, w, h) {
+    if (!R || !R.EX[name] || document.getElementById('hq').open) return false;
+    const dpr = Math.min(devicePixelRatio || 1, 2), W = Math.round(w * dpr), H = Math.round(h * dpr);
+    let cv = el.firstElementChild; if (!cv || !cv.classList.contains('hq3')) { el.innerHTML = '<canvas class="fig3d hq3"></canvas>'; cv = el.firstElementChild; }
+    if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; cv.style.width = w + 'px'; cv.style.height = h + 'px'; }
+    apply(name); poseAt(time);
+    const rd = R.renderer, sz = rd.getSize(new T.Vector2()); if (rd.getPixelRatio() !== 1) rd.setPixelRatio(1); if (sz.x !== W || sz.y !== H) rd.setSize(W, H, false);
+    const sp = R.EX[name], cam = R.cam; cam.aspect = w / h; cam.updateProjectionMatrix(); const f = Math.max(1, 1.15 / cam.aspect);
+    cam.position.set(...sp.cam.p.map((x, i) => sp.cam.t[i] + (x - sp.cam.t[i]) * f)); cam.lookAt(...sp.cam.t);
+    rd.render(R.scene, cam); const ctx = cv.getContext('2d'); ctx.clearRect(0, 0, W, H); ctx.drawImage(rd.domElement, 0, 0, W, H, 0, 0, W, H);
+    return true;
+  }
+  let warmed = false; const warm = () => { if (!warmed) { warmed = true; load().catch(() => { }); } };
+  /* navnet på øvelsens nye figur, også for andre skrivemåder ("Armbøjninger (3/8)" osv.) */
+  const nameOf = (n) => { const k = String(n || '').trim().toLowerCase(); if (NAMES.includes(k)) return k; const c = typeof OVCANON === 'function' ? OVCANON(k) : null; return c && NAMES.includes(c) ? c : null; };
   async function open(name) {
     const dlg = document.getElementById('hq'); if (!dlg.open) dlg.showModal();
     document.getElementById('hq-load').hidden = false;
@@ -873,5 +902,5 @@ const HQ = (() => {
   }
   function close() { cancelAnimationFrame(raf); raf = 0; }
   function setSpeed(x) { speed = x; const o = document.getElementById('hq-spv'); if (o) o.textContent = Math.round(x * 100) + ' %'; }
-  return { open, close, show, setSpeed, NAMES, get R() { return R; }, paused: null, report: () => { const o = {}; for (const n of ['LeftHand', 'RightHand', 'LeftToe_End', 'RightToe_End', 'LeftFoot', 'RightFoot', 'LeftLeg', 'RightLeg', 'Head', 'Hips']) o[n] = +R.Bn[n].getWorldPosition(new T.Vector3()).y.toFixed(3); return o; } };
+  return { open, close, show, setSpeed, NAMES, draw, warm, nameOf, ok: () => !!R, get R() { return R; }, paused: null, report: () => { const o = {}; for (const n of ['LeftHand', 'RightHand', 'LeftToe_End', 'RightToe_End', 'LeftFoot', 'RightFoot', 'LeftLeg', 'RightLeg', 'Head', 'Hips']) o[n] = +R.Bn[n].getWorldPosition(new T.Vector3()).y.toFixed(3); return o; } };
 })();
