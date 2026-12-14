@@ -71,7 +71,7 @@ const OVNOTER = [
   ["Jackknife-squat ved skammel", "ben", "styrke", "stool", 1, "Stå med hænderne på en skammel i knæhøjde, overkroppen vandret og strakte ben. Sæt dig helt ned med flade fødder, og pres op igen med lidt hjælp fra armene.", "gulv mix", 0],
   ["Jog", "krop", "løb", "", 1, "Løb roligt og afslappet på stedet eller rundt i salen. Land blødt på forfoden, hold skuldrene løse og træk vejret jævnt.", "warm gulv mix abs", 0],
   ["Karioka", "krop", "løb", "", 1, "Gå hurtigt sidelæns, og lad det bagerste ben krydse skiftevis foran og bagved. Hold armene ude til siderne, og drej hofterne frit.", "warm", 0],
-  ["Klap under benene", "mave", "styrke", "", 1, "Lig på ryggen. Løft strakte ben og overkrop, og klap hænderne under benene. Sænk kontrolleret, og hold maven spændt.", "abs", 0],
+  ["Klap under benene", "mave", "styrke", "", 1, "Lig på ryggen. Løft overkroppen og ét strakt ben ad gangen, og klap hænderne under det løftede ben (armene går uden om benet). Sænk kontrolleret, skift ben, og hold maven spændt.", "abs", 0],
   ["Krabbespark (crab kicks)", "krop", "cardio", "", 1, "Sid i krabbestilling med hænderne bag dig og hofterne løftet. Spark skiftevis hurtigt det ene og det andet ben strakt frem, og hold armene strakte.", "warm", 0],
   ["Krydscurl (cross body curl)", "arme", "styrke", "dumb", 1, "Stå med vægtene langs siden. Curl skiftevis en vægt skråt op mod den modsatte skulder. Hold albuen ind til kroppen.", "dumb", 0],
   ["L-løft foroverbøjet", "ryg", "styrke", "dumb", 1, "Bøj frem med lige ryg og lette håndvægte. Løft overarmene ud til siden til skulderhøjde med albuerne bøjet 90 grader, og drej underarmene op, så armene danner et L. Sænk roligt.", "dumb", 0],
