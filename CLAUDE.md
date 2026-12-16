@@ -37,6 +37,10 @@ Appen leveres som én fil: `Bokseprogram.html` (ca. 830 KB, heraf ca. 600 KB øv
 
 `ref/artifact-2026-11-16.html` er den gamle artifact-version, som editoren, biblioteket og øvelsesbanken er hentet fra. Den er kun til reference.
 
+## Opgavestyring (`opgaver/`, 16. december 2026)
+
+Mathias' personlige opgavestyring ligger i `opgaver/index.html` (én fil, ingen byggetrin) og serveres på https://daugaard92.github.io/bokseprogram/opgaver/. Den samme fil er udgivet som artifact på claude.ai (https://claude.ai/artifact/ABEwdkPkVmxYjcAfbij6MX, capabilities `db`, `user`, `downloads`); ret filen her og udgiv den samme fil begge steder. Visninger: I dag, Tavle (At gøre/I gang/Venter), Liste, Kalender, Arkiv, Statistik. Lager: `localStorage` (`opgaver.v1`, slettede i `opgaver.del`); i artifacten `db` under `data/users/<id>/`; uden for Claude Google Drive som i Opskrifter (`GD`-modulet: samme klient-id, `drive.appdata`, filen `opgaver.json` = `{ v, app, tasks, del }`, fletning pr. opgave efter `updated`, slettede huskes 90 dage; token i `opgaver.gtok`). Test: scratchpad `gd.js` (efterlignet Google-login og Drive, to browsere).
+
 ## Historik: to versioner er lagt sammen (27. november 2026)
 
 Der fandtes to versioner: en ældre eksport med ny brugerflade og artifacten "Bokseprogram" på claude.ai (https://claude.ai/artifact/TLcbsawTvsKBQhwrTMDCTV) med editor, bibliotek og øvelsesbank. Mathias bad om at lægge dem sammen og samtidig gøre det hurtigere at bygge en træning. Motoren kommer fra artifacten, brugerfladen er bygget videre på den nye. Artifacten er endnu ikke opdateret med den sammenlagte version.
