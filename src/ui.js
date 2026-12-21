@@ -1284,4 +1284,5 @@ document.addEventListener('click', (e) => {
 });
 $('hq').addEventListener('close', () => HQ.close());
 $('hq-sp').addEventListener('input', (e) => HQ.setSpeed(+e.target.value));
+$('hq-st').addEventListener('change', (e) => HQ.setStyle(e.target.checked)); /* ny stil med muskler (prøve) */
 addEventListener('resize', () => { if ($('hq').open && HQ.R) { const cv = $('hq-cv'); HQ.R.renderer.setSize(cv.clientWidth, cv.clientHeight, false); HQ.R.cam.aspect = cv.clientWidth / cv.clientHeight; HQ.R.cam.updateProjectionMatrix(); } });

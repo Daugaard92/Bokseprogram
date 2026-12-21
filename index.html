@@ -668,6 +668,8 @@ dialog.hq::backdrop{background:rgba(0,0,0,.7);backdrop-filter:blur(4px)}
 .hq-top p{margin:2px 0 0;color:#a8a8a8;font-size:13px;max-width:36em}
 .hq-sp{display:flex;align-items:center;gap:10px;background:rgba(27,28,31,.85);border:1px solid #2a2a2a;border-radius:999px;padding:6px 14px;font-size:13px}
 .hq-sp input{width:min(260px,46vw);accent-color:var(--fit,#c8ff00)}
+.hq-st{cursor:pointer}.hq-st input{width:auto;margin:0}
+.hq-m{margin:4px 0 0;font-size:13px;color:#ff7a45}.hq-m b{color:#ff4d12}
 .hq-sp output{min-width:3.5em;text-align:right;font-variant-numeric:tabular-nums;color:var(--fit,#c8ff00);font-weight:700}
 .hq-tip{margin:0;color:#8a8a8a;font-size:12px}
 .hq-chips{display:flex;gap:6px;flex-wrap:wrap}
@@ -809,8 +811,8 @@ dialog.hq::backdrop{background:rgba(0,0,0,.7);backdrop-filter:blur(4px)}
 </div>
 
 <dialog class="hq" id="hq" aria-labelledby="hq-h"><div class="hq-in"><canvas id="hq-cv"></canvas><div class="hq-load" id="hq-load">Henter figuren …</div>
-<div class="hq-top"><div><h3 id="hq-h">Øvelse</h3><p id="hq-d"></p></div><button class="hq-x" type="button" data-hqclose aria-label="Luk">✕</button></div>
-<div class="hq-bot"><label class="hq-sp" for="hq-sp"><span>Hastighed</span><input type="range" id="hq-sp" min="0.1" max="2" step="0.05" value="1"><output id="hq-spv">100 %</output></label><p class="hq-tip">Træk for at dreje, knib eller rul for at zoome.</p></div></div></dialog>
+<div class="hq-top"><div><h3 id="hq-h">Øvelse</h3><p id="hq-d"></p><p id="hq-m" class="hq-m" hidden></p></div><button class="hq-x" type="button" data-hqclose aria-label="Luk">✕</button></div>
+<div class="hq-bot"><label class="hq-sp" for="hq-sp"><span>Hastighed</span><input type="range" id="hq-sp" min="0.1" max="2" step="0.05" value="1"><output id="hq-spv">100 %</output></label><label class="hq-sp hq-st" for="hq-st"><input type="checkbox" id="hq-st"><span>Ny stil med muskler (prøve)</span></label><p class="hq-tip">Træk for at dreje, knib eller rul for at zoome.</p></div></div></dialog>
 <dialog id="picker" aria-labelledby="pk-h">
   <div class="pk-head">
     <div><h2 id="pk-h"></h2><p id="pk-sum"></p></div>
@@ -8061,7 +8063,7 @@ const HQ = (() => {
       renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
       const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(30, 1, 0.1, 50);
       const ctl = new OrbitControls(cam, cv); ctl.enableDamping = true; ctl.minDistance = 1.2; ctl.maxDistance = 7; ctl.maxPolarAngle = 1.52;
-      scene.add(new THREE.HemisphereLight(0xdfe8ff, 0x0d0d0d, 0.5));
+      const hemi = new THREE.HemisphereLight(0xdfe8ff, 0x0d0d0d, 0.5); scene.add(hemi);
       const key = new THREE.DirectionalLight(0xffffff, 2.3); key.position.set(-1.6, 3.2, 2.2); key.castShadow = true; key.shadow.mapSize.set(2048, 2048);
       Object.assign(key.shadow.camera, { left: -1.8, right: 1.8, top: 1.8, bottom: -1.8, near: 0.5, far: 9 }); key.shadow.bias = -0.0004; key.shadow.normalBias = 0.02; scene.add(key); scene.add(key.target);
       const rim = new THREE.DirectionalLight(0x37e6ff, 1.0); rim.position.set(2.0, 2.6, -2.5); scene.add(rim);
@@ -8073,7 +8075,7 @@ const HQ = (() => {
       { const c = document.createElement('canvas'); c.width = c.height = 512; const g = c.getContext('2d'); g.fillStyle = '#0d0d0d'; g.fillRect(0, 0, 512, 512);
         let q = g.createRadialGradient(170, 300, 10, 170, 300, 330); q.addColorStop(0, 'rgba(200,255,0,.10)'); q.addColorStop(1, 'rgba(200,255,0,0)'); g.fillStyle = q; g.fillRect(0, 0, 512, 512);
         q = g.createRadialGradient(380, 180, 10, 380, 180, 300); q.addColorStop(0, 'rgba(55,230,255,.10)'); q.addColorStop(1, 'rgba(55,230,255,0)'); g.fillStyle = q; g.fillRect(0, 0, 512, 512);
-        const tx = new THREE.CanvasTexture(c); tx.encoding = THREE.sRGBEncoding; scene.background = tx; }
+        const tx = new THREE.CanvasTexture(c); tx.encoding = THREE.sRGBEncoding; scene.background = tx; scene.userData.bg0 = tx; }
       scene.fog = new THREE.Fog(0x0d0d0d, 5, 10);
       const bin = atob(XBOT_B64), buf = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
       const gltf = await new Promise((ok, bad) => new GLTFLoader().parse(buf.buffer, '', ok, bad));
@@ -8128,7 +8130,8 @@ const HQ = (() => {
       /* ting i rummet pr. øvelse (sp.scene): skammel { t: 'stool', x, z, w, h, d } og sandsæk { t: 'bag', x, z } */
       const props = new THREE.Group(); scene.add(props);
       const palm = {}; for (const S of ['Left', 'Right']) palm[S] = new THREE.Vector3(0, -1, 0).applyQuaternion(bindQ[S + 'Hand'].clone().invert()); /* håndfladen i håndens eget rum (i T-stillingen vender den ned) */
-      R = { palm, props, gloves, dbs, fist, THREE, renderer, scene, cam, ctl, mat, key, man, Bn, bindPos, bindQ, bindL, D, EX: exercises(D) };
+      R = { palm, props, gloves, dbs, fist, THREE, renderer, scene, cam, ctl, mat, key, man, Bn, bindPos, bindQ, bindL, D, EX: exercises(D), lights: { hemi, rim, rim2, floor } };
+      mqSetup(); setStyle(MQ);
       return R;
     })();
     return busy;
@@ -8136,6 +8139,7 @@ const HQ = (() => {
 
   /* ---------- overførsel af vores led til modellens knogler ---------- */
   function poseAt(t) {
+    if (R.mq) for (const q of R.mq.meshes) q.U.uTime.value = t;
     const THREE = T, { Bn, bindPos, bindQ, bindL, D } = R, V = (o) => new THREE.Vector3(o.x, o.y, o.z), UP = (y) => new THREE.Vector3(0, y, 0);
     const X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(0, 0, 1);
     const frameQ = (d, s) => { const x = d.clone().normalize(), y = s.clone().sub(x.clone().multiplyScalar(s.dot(x))).normalize(), z = new THREE.Vector3().crossVectors(x, y); return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, z)); };
@@ -8352,10 +8356,86 @@ const HQ = (() => {
   function frame() { raf = requestAnimationFrame(frame); if (!B) return; const now = performance.now(); tAcc += Math.min(0.1, (now - t0) / 1000) * speed; t0 = now; const t = HQ.paused != null ? HQ.paused : tAcc; poseAt(t); bagFx(t); R.ctl.update(); R.renderer.render(R.scene, R.cam); }
   /* figurens tilstand for én øvelse (rekvisitter, greb, måtte, ting i rummet); bruges af dialogen og de små visninger */
   const BC = {}, PC = {}; let applied = null;
+
+  /* ---------- Ny stil (prøve): lys grå figur uden ansigt, sorte shorts, mørk scene med kantlys, og de muskler, øvelsen bruger, lyser orange ----------
+     Musklerne findes ud fra figurens hvilestilling (T-stilling): hver hudprik får en vægt (0–1) for hver muskelgruppe, regnet med bløde grænser,
+     så gløden toner ud i kanten. Ved skift af øvelse lægges vægtene sammen med øvelsens muskler (MUSK) til én glød pr. hudprik (attributten aGlow). */
+  const MQ = (() => { try { return localStorage.getItem('bx.hqstyle') === 'mq'; } catch (e) { return false; } })();
+  let mqOn = false;
+  const MUS = ['skuldre', 'bryst', 'biceps', 'triceps', 'underarme', 'mave', 'skrå mave', 'nakke', 'lats', 'lænd', 'baller', 'forlår', 'baglår', 'lægge'];
+  const MI = Object.fromEntries(MUS.map((m, i) => [m, i]));
+  /* muskler pr. øvelse ud fra ord i navnet (prøve; skal gennemgås øvelse for øvelse). Flere regler kan ramme samme øvelse, og så tages det højeste. */
+  const MUSK = [
+    [/sideløft|frontløft|halo|armcirkler/, { skuldre: 1, nakke: 0.35 }],
+    [/skulderpres|pres over hovedet|militærpres|pike|push press|thruster|pres frem/, { skuldre: 1, triceps: 0.6, nakke: 0.3 }],
+    [/curl/, { biceps: 1, underarme: 0.5 }],
+    [/kickback|dips|smal armbøjning|diamant/, { triceps: 1, skuldre: 0.3, bryst: 0.4 }],
+    [/armbøjning|push-up|gulvpres|skulderklap|walkout/, { bryst: 1, triceps: 0.7, skuldre: 0.45, mave: 0.3 }],
+    [/roning|row|t-løft|y-t-w|swimmers|bagudhæv|superman-træk/, { lats: 1, nakke: 0.7, skuldre: 0.5, biceps: 0.4 }],
+    [/superman|rygbøjning/, { lænd: 1, baller: 0.6, baglår: 0.3 }],
+    [/squat|udfald|step-up|pistol|bulgarsk|vægsquat|sumo|toyota|frøløft|hop-hop/, { forlår: 1, baller: 0.8, baglår: 0.4, lægge: 0.2 }],
+    [/dødløft|good morning|hofteløft|sving|heels to heaven/, { baglår: 1, baller: 1, lænd: 0.6 }],
+    [/mavebøjning|crunch|sit-up|v-up|v-hold|v-crunch|hollow|benløft|sakse|ben 10|dead bug|hæl-tap|toe touch|knæløft|l-hold|mavevip|klap under|in-out|knæ til brystet|benkredse|gyngestol/, { mave: 1, 'skrå mave': 0.4 }],
+    [/russian|twist|vinduesvisker|woodchopper|cykel|sideplanke|hoftecirkler/, { 'skrå mave': 1, mave: 0.6 }],
+    [/planke|plank|mountain|bjørnegang|spiderman|dive bomber/, { mave: 1, skuldre: 0.45, bryst: 0.3, forlår: 0.2 }],
+    [/slag|hook|jab|uppercut|cross|1-2|skyggeboks|på sæk|spurt på/, { skuldre: 0.9, bryst: 0.5, triceps: 0.5, 'skrå mave': 0.6, lægge: 0.2 }],
+    [/sjip|hop|sprællem|jog|spurt|løb|høje knæ|march|skaters|burpee|tuck|stjernehop|hurtige fødder|hælspark|sidehop/, { lægge: 1, forlår: 0.7, baller: 0.4 }],
+    [/burpee/, { bryst: 0.6, triceps: 0.4 }],
+    [/tåhævning/, { lægge: 1 }],
+    [/farmer/, { underarme: 1, nakke: 0.8 }],
+    [/slam/, { lats: 0.8, mave: 0.7, skuldre: 0.6, forlår: 0.6, baller: 0.6 }]];
+  function muscles(name) { const o = {}; for (const [re, m] of MUSK) if (re.test(name)) for (const k in m) o[k] = Math.max(o[k] || 0, m[k]); return o; }
+  function mqSetup() {
+    const THREE = T, ss = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, bump = (x, a, b, f = 0.025) => ss(a - f, a + f, x) * (1 - ss(b - f, b + f, x));
+    const A = R.bindPos.LeftArm, H = R.bindPos.Hips.y, s = H / 1.043; /* mål fra X Bot (hofte 1,043 m); skaleres efter figurens hoftehøjde */
+    const weights = (v) => { const ax = Math.abs(v.x), y = v.y / s, z = v.z / s, w = new Float32Array(MUS.length); const X = ax / s, arm = ss(0.17, 0.2, X), torso = 1 - ss(0.17, 0.21, X);
+      const dz = z - A.z / s, dy = y - A.y / s;
+      w[MI.skuldre] = bump(X, 0.11, 0.27) * ss(1.37, 1.41, y) + 0.0;
+      w[MI.biceps] = arm * bump(X, 0.23, 0.41) * ss(0.0, 0.025, dz - 0.01 * Math.abs(dy) * 0);
+      w[MI.triceps] = arm * bump(X, 0.22, 0.41) * ss(0.0, 0.025, -dz);
+      w[MI.underarme] = arm * bump(X, 0.46, 0.68);
+      const yT = y < 1.5 ? torso : 0;
+      w[MI.bryst] = yT * bump(y, 1.27, 1.43) * ss(0.03, 0.07, z) * (1 - ss(0.14, 0.18, X));
+      w[MI.mave] = yT * bump(y, 1.01, 1.27) * ss(0.03, 0.07, z) * (1 - ss(0.07, 0.1, X));
+      w[MI['skrå mave']] = yT * bump(y, 1.03, 1.26) * ss(0.07, 0.11, X) * (1 - ss(0.15, 0.19, X)) * ss(-0.05, -0.01, z);
+      w[MI.nakke] = bump(y, 1.40, 1.56) * (1 - ss(0.12, 0.16, X)) * ss(-0.02, 0.02, -(z + 0.04) + Math.max(0, y - 1.47) * 2) * (1 - ss(-0.01, 0.03, z));
+      w[MI.lats] = yT * bump(y, 1.13, 1.38) * bump(X, 0.05, 0.18) * ss(0.03, 0.07, -z);
+      w[MI.lænd] = yT * bump(y, 1.01, 1.15) * (1 - ss(0.07, 0.1, X)) * ss(0.03, 0.07, -z);
+      w[MI.baller] = bump(y, 0.83, 1.03) * (1 - ss(0.16, 0.19, X)) * ss(0.02, 0.06, -z);
+      w[MI.forlår] = bump(y, 0.57, 0.92) * ss(0.0, 0.03, z) * (1 - ss(0.16, 0.2, X));
+      w[MI.baglår] = bump(y, 0.58, 0.85) * ss(0.0, 0.03, -z) * (1 - ss(0.16, 0.2, X));
+      w[MI.lægge] = bump(y, 0.15, 0.46) * ss(0.0, 0.03, -(z + 0.02)) * (1 - ss(0.16, 0.2, X));
+      return w; };
+    R.mq = { meshes: [] };
+    R.man.traverse(o => { if (!o.isSkinnedMesh) return; const pos = o.geometry.attributes.position, n = pos.count, W = new Float32Array(n * MUS.length), sh = new Float32Array(n), v = new THREE.Vector3();
+      for (let i = 0; i < n; i++) { v.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld); W.set(weights(v), i * MUS.length);
+        const y = v.y / s; sh[i] = Math.abs(v.x) / s < 0.24 ? ss(0.786, 0.794, y) * (1 - ss(1.074, 1.082, y)) : 0; } /* shorts: fra midt på låret til lige over hoften */
+      o.geometry.setAttribute('aGlow', new THREE.BufferAttribute(new Float32Array(n), 1)); o.geometry.setAttribute('aShort', new THREE.BufferAttribute(sh, 1));
+      const U = { uGlow: { value: new THREE.Color(0xff4d12) }, uTime: { value: 0 } };
+      const m = new THREE.MeshStandardMaterial({ color: 0xc9ccd1, roughness: 0.55, metalness: 0 });
+      m.onBeforeCompile = (sd) => { Object.assign(sd.uniforms, U);
+        sd.vertexShader = 'attribute float aGlow;\nattribute float aShort;\nvarying float vGlow;\nvarying float vShort;\n' + sd.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvGlow = aGlow * (1.0 - aShort * 0.6); vShort = aShort;');
+        sd.fragmentShader = 'uniform vec3 uGlow;\nuniform float uTime;\nvarying float vGlow;\nvarying float vShort;\n' + sd.fragmentShader
+          .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.012, 0.012, 0.014), vShort);\ndiffuseColor.rgb = mix(diffuseColor.rgb, uGlow, clamp(vGlow, 0.0, 1.0) * 0.92);')
+          .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\nfloat fres = pow(1.0 - abs(dot(normalize(normal), normalize(vViewPosition))), 2.5);\ntotalEmissiveRadiance += vec3(0.55, 0.68, 0.95) * fres * 0.32 * (1.0 - vShort * 0.85);\ntotalEmissiveRadiance += uGlow * vGlow * (0.75 + 0.2 * sin(uTime * 3.2)) + uGlow * vGlow * fres * 0.6;'); };
+      R.mq.meshes.push({ o, W, n, m0: o.material, m1: m, U }); });
+  }
+  function mqLabel(name) { const el = document.getElementById('hq-m'); if (!el) return; const M = muscles(name), ks = Object.keys(M).sort((a, b) => M[b] - M[a]);
+    el.hidden = !mqOn || !ks.length; el.innerHTML = 'Muskler: ' + ks.map(k => M[k] >= 0.75 ? '<b>' + k + '</b>' : k).join(', '); } /* de vigtigste muskler med fed */
+  function mqApply(name) { if (!R || !R.mq) return; const M = muscles(name), I = MUS.map(k => M[k] || 0);
+    for (const q of R.mq.meshes) { const a = q.o.geometry.attributes.aGlow; for (let i = 0; i < q.n; i++) { let g = 0; for (let k = 0; k < I.length; k++) if (I[k]) g = Math.max(g, q.W[i * I.length + k] * I[k]); a.array[i] = g; } a.needsUpdate = true; } }
+  function setStyle(on) { if (!R || !R.mq) return; mqOn = on; const L = R.lights, THREE = T;
+    for (const q of R.mq.meshes) q.o.material = on ? q.m1 : q.m0;
+    if (on) { if (!R.scene.userData.bg1) { const c = document.createElement('canvas'); c.width = c.height = 512; const g = c.getContext('2d'), q = g.createLinearGradient(0, 0, 0, 512); q.addColorStop(0, '#2a2e35'); q.addColorStop(0.6, '#16181c'); q.addColorStop(1, '#0c0d10'); g.fillStyle = q; g.fillRect(0, 0, 512, 512);
+        const r = g.createRadialGradient(256, 230, 20, 256, 230, 300); r.addColorStop(0, 'rgba(160,180,215,.10)'); r.addColorStop(1, 'rgba(160,180,215,0)'); g.fillStyle = r; g.fillRect(0, 0, 512, 512);
+        const tx = new THREE.CanvasTexture(c); tx.encoding = THREE.sRGBEncoding; R.scene.userData.bg1 = tx; }
+      R.scene.background = R.scene.userData.bg1; R.scene.fog.color.set(0x121418); L.hemi.intensity = 0.55; L.rim.color.set(0xc6dcff); L.rim.intensity = 1.6; L.rim2.color.set(0xffffff); L.rim2.intensity = 0.9; L.floor.material.color.set(0x1c1e22); }
+    else { R.scene.background = R.scene.userData.bg0; R.scene.fog.color.set(0x0d0d0d); L.hemi.intensity = 0.5; L.rim.color.set(0x37e6ff); L.rim.intensity = 1.0; L.rim2.color.set(0xc8ff00); L.rim2.intensity = 0.7; L.floor.material.color.set(0x060607); }
+    try { localStorage.setItem('bx.hqstyle', on ? 'mq' : 'old'); } catch (e) {} const cb = document.getElementById('hq-st'); if (cb) cb.checked = on; if (applied) mqLabel(applied); }
   function apply(name) {
     if (applied === name) return; applied = name; const sp = R.EX[name];
     if (!BC[name]) { const b = AN3.build({ s: sp.s }); Object.assign(b, { pivot: sp.pivot, armPole: sp.armPole, legPole: sp.legPole, flat: sp.flat, raw: sp.s, twist: sp.twist || 0, goblet: sp.goblet, handOn: sp.handOn || 0, fing: sp.fing, handYaw: sp.handYaw, tip: sp.tip, toes: sp.toes, ballFly: sp.ballFly, kneel: sp.kneel, kneelH: sp.kneelH, rope: sp.rope, bar: sp.bar, ball: sp.ball }); BC[name] = b; }
-    B = BC[name]; R.gloves.forEach(g => { g.visible = !!sp.gloves; }); R.dbs.Left.visible = /[rb]/.test(sp.db || ''); R.dbs.Right.visible = /[lb]/.test(sp.db || '');
+    B = BC[name]; mqApply(name); R.gloves.forEach(g => { g.visible = !!sp.gloves; }); R.dbs.Left.visible = /[rb]/.test(sp.db || ''); R.dbs.Right.visible = /[lb]/.test(sp.db || '');
     for (const S of ['Left', 'Right']) { const on = R.dbs[S].visible || !!sp.gloves || !!sp.bar ? 1 : (sp.fist || 0); for (const [b, q] of R.fist[S]) b.quaternion.copy(R.bindL[b.name.replace(/^mixamorig:?/, '')]).slerp(q, on); } /* fist: løst knyttede hænder (0–1), fx i løb */
     R.mat.position.z = sp.mat != null ? sp.mat : -0.45; R.mat.position.x = sp.matX || 0; R.mat.rotation.z = sp.matRot ? Math.PI / 2 : 0;
     if (!PC[name] && sp.scene && sp.scene.length) {
@@ -8370,7 +8450,7 @@ const HQ = (() => {
     const f = Math.max(1, 1.15 / (R.cam.aspect || 1)); /* smal skærm: kameraet længere væk, så hele figuren er med */
     R.cam.position.set(...sp.cam.p.map((x, i) => sp.cam.t[i] + (x - sp.cam.t[i]) * f)); R.ctl.target.set(...sp.cam.t); R.ctl.update();
     const e = (typeof OEV === 'function' ? OEV() : []).find(x => x.n.toLowerCase() === name);
-    document.getElementById('hq-h').textContent = e ? e.n : name; document.getElementById('hq-d').textContent = e ? e.desc : '';
+    document.getElementById('hq-h').textContent = e ? e.n : name; document.getElementById('hq-d').textContent = e ? e.desc : ''; mqLabel(name);
   }
   /* ---------- små visninger: hover-vinduerne og timeren ----------
      Der tegnes i dialogens tegneflade (mens dialogen er lukket) og kopieres over i en <canvas> i elementet. */
@@ -8398,7 +8478,7 @@ const HQ = (() => {
   }
   function close() { cancelAnimationFrame(raf); raf = 0; }
   function setSpeed(x) { speed = x; const o = document.getElementById('hq-spv'); if (o) o.textContent = Math.round(x * 100) + ' %'; }
-  return { open, close, show, setSpeed, NAMES, draw, warm, nameOf, ok: () => !!R, get R() { return R; }, paused: null, report: () => { const o = {}; for (const n of ['LeftHand', 'RightHand', 'LeftToe_End', 'RightToe_End', 'LeftFoot', 'RightFoot', 'LeftLeg', 'RightLeg', 'Head', 'Hips']) o[n] = +R.Bn[n].getWorldPosition(new T.Vector3()).y.toFixed(3); return o; } };
+  return { open, close, show, setSpeed, setStyle, muscles, get style() { return mqOn; }, NAMES, draw, warm, nameOf, ok: () => !!R, get R() { return R; }, paused: null, report: () => { const o = {}; for (const n of ['LeftHand', 'RightHand', 'LeftToe_End', 'RightToe_End', 'LeftFoot', 'RightFoot', 'LeftLeg', 'RightLeg', 'Head', 'Hips']) o[n] = +R.Bn[n].getWorldPosition(new T.Vector3()).y.toFixed(3); return o; } };
 })();
 /* ===== 3D-figuren (prøve): en rigtig 3D-person tegnet med three.js =====
    Bruger nøjagtig samme bevægelser som AN3 (anim3d.js): AN3.at + AN3.solve giver leddenes placering i rummet,
@@ -10289,6 +10369,7 @@ document.addEventListener('click', (e) => {
 });
 $('hq').addEventListener('close', () => HQ.close());
 $('hq-sp').addEventListener('input', (e) => HQ.setSpeed(+e.target.value));
+$('hq-st').addEventListener('change', (e) => HQ.setStyle(e.target.checked)); /* ny stil med muskler (prøve) */
 addEventListener('resize', () => { if ($('hq').open && HQ.R) { const cv = $('hq-cv'); HQ.R.renderer.setSize(cv.clientWidth, cv.clientHeight, false); HQ.R.cam.aspect = cv.clientWidth / cv.clientHeight; HQ.R.cam.updateProjectionMatrix(); } });
 /* ===== Guiden "Sådan gør du" og velkomsten første gang =====
    Trinene peger på elementer i siden (sel). Hvert trin kan have en handling (do), der gør elementet synligt: laver et eksempelprogram,

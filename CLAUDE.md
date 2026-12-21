@@ -97,6 +97,12 @@ Der er ingen testsuite. Jeg testede sådan:
 - Synkroniseringen til Claude-kontoen er ikke testet uden for artifacten.
 - Testudgaven (https://claude.ai/artifact/EB5e6VrckgCuPMJNMSu4fx) er fra version 16 udgivet med `capabilities: { db: {}, user: {} }`, så synkroniseringen virker der. Opdateres den originale artifact, skal den have de samme capabilities. Dokumentet ligger under `data/users/<id>/` og kan ikke læses af andre, heller ikke af Claude.
 
+## Seneste ændringer (21. december 2026: prøve på ny stil med muskler)
+
+- Mathias vil have en figur som på hans billeder: lysegrå, ansigtsløs, muskuløs mannequin med sorte shorts, bare fødder, mørk scene med kantlys og de arbejdende muskler lyst op i orange. Prøven ligger på X Bot i `src/hq.js` og slås til med afkrydsningen "Ny stil med muskler (prøve)" i 3D-dialogen (`#hq-st`, `HQ.setStyle(on)`, `HQ.style`, localStorage `bx.hqstyle` = `'mq'`/`'old'`, standard fra). Hover-vinduer og timer følger samme indstilling.
+- `MUS` (14 muskelgrupper) og `MUSK` (regler: ord i øvelsens navn → muskler med styrke 0–1); `muscles(navn)` giver listen, og `#hq-m` viser "Muskler: …" med hovedmusklerne (≥ 0,75) med fed. `mqSetup()` regner pr. hjørnepunkt en vægt for hver muskel ud fra bind-stillingen (bløde kasser), og `mqApply(navn)` lægger attributten `aGlow`. Materialet er `MeshStandardMaterial` med indskudt shader (`onBeforeCompile`): shorts (`aShort`) mørke, orange glød (`uGlow`) der pulserer (`uTime`), og fresnel-kantlys. `setStyle` skifter også baggrund, tåge og lys (`R.lights`).
+- X Bot har ingen muskeldefinition, så prøven viser kun stil og glød. Planen, hvis Mathias godkender: egen figur bygget med MPFB/MakeHuman i Blender (headless), rigget med Mixamo (Mathias' trin), muskelkort og en gennemgang af muskellisterne for alle øvelser. Test: scratchpad `pvm.js` (som `pv.js` med stilen slået til) og `mq-ui.js` (afkrydsningen i dialogen).
+
 ## Seneste ændringer (13. december 2026, aften: figur i høj kvalitet)
 
 - **Mål fra Mathias:** alle øvelser i samme kvalitet som prøven "Armbøjning i 3D" (https://claude.ai/artifact/4syFoC72xBsmJFxUcTZSJR): rigget 3D-model med lys, skygge, måtte, zoom og rotation, og hver øvelse læst grundigt igennem og lavet så nøjagtigt som muligt. Han foretrækker kvalitet over 2–4 ugers sessioner frem for noget hurtigt.
