@@ -768,6 +768,21 @@ const HQ = (() => {
         o.material = /Joints/.test(o.name) ? new THREE.MeshStandardMaterial({ color: 0xc8ff00, roughness: 0.35, emissive: 0x2a3500 }) : new THREE.MeshStandardMaterial({ color: 0x2a2d33, roughness: 0.42, metalness: 0.15 }); } });
       const Bn = {}; man.traverse(o => { if (o.isBone) Bn[o.name.replace(/^mixamorig:?/, '')] = o; });
       man.updateMatrixWorld(true);
+      /* den nye figur (prøve): muskuløs krop fra MPFB, lagt på X Bots knogler i T-stillingen; vises med stilen "muskler" */
+      let fig = null;
+      if (typeof FIG_B64 === 'string') { const raw = atob(FIG_B64), u8 = new Uint8Array(raw.length); for (let i = 0; i < raw.length; i++) u8[i] = raw.charCodeAt(i);
+        const dv = new DataView(u8.buffer), nV = dv.getUint32(0, true), nF = dv.getUint32(4, true), nL = dv.getUint32(8, true);
+        const names = new TextDecoder().decode(u8.subarray(12, 12 + nL)).split('\n'); let o = 12 + nL + ((4 - nL % 4) % 4);
+        const P16 = new Int16Array(u8.buffer, o, nV * 3); o += nV * 6; const idx = new Uint16Array(u8.buffer.slice(o, o + nF * 6)); o += nF * 6;
+        const SI = u8.slice(o, o + nV * 4); o += nV * 4; const SW = u8.slice(o, o + nV * 4);
+        const pos = new Float32Array(nV * 3); for (let i = 0; i < pos.length; i++) pos[i] = P16[i] / 10000;
+        const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setIndex(new THREE.BufferAttribute(idx, 1));
+        g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(SI, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(SW, 4, true)); g.computeVertexNormals();
+        fig = new THREE.SkinnedMesh(g, new THREE.MeshStandardMaterial({ color: 0x2a2d33, roughness: 0.42, metalness: 0.15 })); fig.castShadow = fig.receiveShadow = true; fig.frustumCulled = false; /* uden muskelstil: mørk som X Bot */
+        const DX = 0.035; /* figurens skuldre er bredere end X Bots: armene rykkes ud til siden, før skelettet bindes */
+        for (const [S, sg] of [['Left', 1], ['Right', -1]]) { const a = Bn[S + 'Arm'], w = a.getWorldPosition(new THREE.Vector3()); w.x += sg * DX; a.position.copy(a.parent.worldToLocal(w)); }
+        man.updateMatrixWorld(true); man.traverse(o => { if (o.isMesh) o.visible = false; }); /* X Bots egen krop passer ikke længere til skelettet */
+        scene.add(fig); fig.bind(new THREE.Skeleton(names.map(n => Bn[n])), new THREE.Matrix4()); }
       const bindPos = {}, bindQ = {}, bindL = {}; for (const n in Bn) { bindPos[n] = Bn[n].getWorldPosition(new THREE.Vector3()); bindQ[n] = Bn[n].getWorldQuaternion(new THREE.Quaternion()); bindL[n] = Bn[n].quaternion.clone(); }
       const dist = (a, b) => bindPos[a].distanceTo(bindPos[b]);
       const D = { thigh: dist('LeftUpLeg', 'LeftLeg'), hipY: bindPos.Hips.y, leg: dist('LeftUpLeg', 'LeftLeg') + dist('LeftLeg', 'LeftFoot'), upper: dist('LeftArm', 'LeftForeArm'), fore: dist('LeftForeArm', 'LeftHand'), arm: dist('LeftArm', 'LeftForeArm') + dist('LeftForeArm', 'LeftHand'),
@@ -814,7 +829,7 @@ const HQ = (() => {
       /* ting i rummet pr. øvelse (sp.scene): skammel { t: 'stool', x, z, w, h, d } og sandsæk { t: 'bag', x, z } */
       const props = new THREE.Group(); scene.add(props);
       const palm = {}; for (const S of ['Left', 'Right']) palm[S] = new THREE.Vector3(0, -1, 0).applyQuaternion(bindQ[S + 'Hand'].clone().invert()); /* håndfladen i håndens eget rum (i T-stillingen vender den ned) */
-      R = { palm, props, gloves, dbs, fist, THREE, renderer, scene, cam, ctl, mat, key, man, Bn, bindPos, bindQ, bindL, D, EX: exercises(D), lights: { hemi, rim, rim2, floor } };
+      R = { fig, palm, props, gloves, dbs, fist, THREE, renderer, scene, cam, ctl, mat, key, man, Bn, bindPos, bindQ, bindL, D, EX: exercises(D), lights: { hemi, rim, rim2, floor } };
       mqSetup(); setStyle(MQ);
       return R;
     })();
@@ -1044,7 +1059,7 @@ const HQ = (() => {
   /* ---------- Ny stil (prøve): lys grå figur uden ansigt, sorte shorts, mørk scene med kantlys, og de muskler, øvelsen bruger, lyser orange ----------
      Musklerne findes ud fra figurens hvilestilling (T-stilling): hver hudprik får en vægt (0–1) for hver muskelgruppe, regnet med bløde grænser,
      så gløden toner ud i kanten. Ved skift af øvelse lægges vægtene sammen med øvelsens muskler (MUSK) til én glød pr. hudprik (attributten aGlow). */
-  const MQ = (() => { try { return localStorage.getItem('bx.hqstyle') === 'mq'; } catch (e) { return false; } })();
+  const MQ = (() => { try { return localStorage.getItem('bx.hqstyle') !== 'old'; } catch (e) { return true; } /* muskelstilen er standard; 'old' = den mørke */ })();
   let mqOn = false;
   const MUS = ['skuldre', 'bryst', 'biceps', 'triceps', 'underarme', 'mave', 'skrå mave', 'nakke', 'lats', 'lænd', 'baller', 'forlår', 'baglår', 'lægge'];
   const MI = Object.fromEntries(MUS.map((m, i) => [m, i]));
@@ -1091,17 +1106,17 @@ const HQ = (() => {
       w[MI.lægge] = bump(y, 0.15, 0.46) * ss(0.0, 0.03, -(z + 0.02)) * (1 - ss(0.16, 0.2, X));
       return w; };
     R.mq = { meshes: [] };
-    R.man.traverse(o => { if (!o.isSkinnedMesh) return; const pos = o.geometry.attributes.position, n = pos.count, W = new Float32Array(n * MUS.length), sh = new Float32Array(n), v = new THREE.Vector3();
+    (R.fig || R.man).traverse(o => { if (!o.isSkinnedMesh) return; const pos = o.geometry.attributes.position, n = pos.count, W = new Float32Array(n * MUS.length), sh = new Float32Array(n), v = new THREE.Vector3();
       for (let i = 0; i < n; i++) { v.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld); W.set(weights(v), i * MUS.length);
         const y = v.y / s; sh[i] = Math.abs(v.x) / s < 0.24 ? ss(0.786, 0.794, y) * (1 - ss(1.074, 1.082, y)) : 0; } /* shorts: fra midt på låret til lige over hoften */
       o.geometry.setAttribute('aGlow', new THREE.BufferAttribute(new Float32Array(n), 1)); o.geometry.setAttribute('aShort', new THREE.BufferAttribute(sh, 1));
-      const U = { uGlow: { value: new THREE.Color(0xff4d12) }, uTime: { value: 0 } };
+      const U = { uGlow: { value: new THREE.Color(0xff4d12) }, uTime: { value: 0 }, uS: { value: s } };
       const m = new THREE.MeshStandardMaterial({ color: 0xc9ccd1, roughness: 0.55, metalness: 0 });
       m.onBeforeCompile = (sd) => { Object.assign(sd.uniforms, U);
-        sd.vertexShader = 'attribute float aGlow;\nattribute float aShort;\nvarying float vGlow;\nvarying float vShort;\n' + sd.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvGlow = aGlow * (1.0 - aShort * 0.6); vShort = aShort;');
-        sd.fragmentShader = 'uniform vec3 uGlow;\nuniform float uTime;\nvarying float vGlow;\nvarying float vShort;\n' + sd.fragmentShader
-          .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.012, 0.012, 0.014), vShort);\ndiffuseColor.rgb = mix(diffuseColor.rgb, uGlow, clamp(vGlow, 0.0, 1.0) * 0.92);')
-          .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\nfloat fres = pow(1.0 - abs(dot(normalize(normal), normalize(vViewPosition))), 2.5);\ntotalEmissiveRadiance += vec3(0.55, 0.68, 0.95) * fres * 0.32 * (1.0 - vShort * 0.85);\ntotalEmissiveRadiance += uGlow * vGlow * (0.75 + 0.2 * sin(uTime * 3.2)) + uGlow * vGlow * fres * 0.6;'); };
+        sd.vertexShader = 'attribute float aGlow;\nvarying float vGlow;\nvarying vec3 vBP;\n' + sd.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvGlow = aGlow; vBP = position;');
+        sd.fragmentShader = 'uniform vec3 uGlow;\nuniform float uTime;\nuniform float uS;\nvarying float vGlow;\nvarying vec3 vBP;\n' + sd.fragmentShader
+          .replace('#include <color_fragment>', '#include <color_fragment>\nfloat sy = vBP.y / uS; float vShort = (1.0 - smoothstep(0.235, 0.245, abs(vBP.x) / uS)) * smoothstep(0.785, 0.79, sy) * (1.0 - smoothstep(1.072, 1.077, sy));\nfloat gl = vGlow * (1.0 - vShort);\ndiffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.012, 0.012, 0.014), vShort);\ndiffuseColor.rgb = mix(diffuseColor.rgb, uGlow, clamp(gl, 0.0, 1.0) * 0.92);')
+          .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\nfloat fres = pow(1.0 - abs(dot(normalize(normal), normalize(vViewPosition))), 2.5);\ntotalEmissiveRadiance += vec3(0.55, 0.68, 0.95) * fres * 0.32 * (1.0 - vShort * 0.85);\ntotalEmissiveRadiance += uGlow * gl * (0.75 + 0.2 * sin(uTime * 3.2)) + uGlow * gl * fres * 0.6;'); };
       R.mq.meshes.push({ o, W, n, m0: o.material, m1: m, U }); });
   }
   function mqLabel(name) { const el = document.getElementById('hq-m'); if (!el) return; const M = muscles(name), ks = Object.keys(M).sort((a, b) => M[b] - M[a]);

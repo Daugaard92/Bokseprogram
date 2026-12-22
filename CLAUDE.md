@@ -27,6 +27,7 @@ Appen leveres som én fil: `Bokseprogram.html` (ca. 830 KB, heraf ca. 600 KB øv
 | `src/tools/` | også `ANIM3D.md` (format for den nye figur), `render3d.js` (tegn og kontrollér), `anim3d-status.js` og `ANIM3D-STATUS.md` (hvor langt vi er) |
 | `src/fig3d.js` | 3D-figuren med three.js (prøve), `FIG3D` og `anPut` |
 | `src/hq.js` | Figur i høj kvalitet (prøve): rigget model, dialogen `#hq`, de håndlavede øvelser `exercises(D)` |
+| `src/figur-data.js` | `FIG_B64`: den nye muskuløse krop (MPFB/Blender), bundet til X Bots skelet i `hq.js` |
 | `src/xbot-glb.js` | `XBOT_B64`: Mixamos X Bot som glb i base64 (Mathias hentede den med sin egen konto) |
 | `src/salkort.js` | Salkort: plantegning af salen i rutinernes hover-vindue (`SK`) |
 | `src/anim.js` | Animationer af øvelser (streg-figurer, `MOVES`) og hover-vinduerne |
@@ -96,6 +97,14 @@ Der er ingen testsuite. Jeg testede sådan:
 - Scripts til Playwright-testene ligger i scratchpad (`pw4`–`pw14`); de kører mod `file://` og fejler, hvis `data-kat`-knapperne ikke findes (typisk en JS-fejl ved indlæsning, så tjek `pageerror`).
 - Synkroniseringen til Claude-kontoen er ikke testet uden for artifacten.
 - Testudgaven (https://claude.ai/artifact/EB5e6VrckgCuPMJNMSu4fx) er fra version 16 udgivet med `capabilities: { db: {}, user: {} }`, så synkroniseringen virker der. Opdateres den originale artifact, skal den have de samme capabilities. Dokumentet ligger under `data/users/<id>/` og kan ikke læses af andre, heller ikke af Claude.
+
+## Seneste ændringer (22. december 2026: ny figur bygget i Blender)
+
+- **Ny krop** (Mathias: "Byg den nye figur"): muskuløs mand uden ansigt, bygget med MPFB2 (MakeHuman til Blender, aktiverne er CC0) i Blender 5.0 som Python-modul (`pip install bpy`), headless. Den ligger i `src/figur-data.js` (`FIG_B64`, ca. 425 KB base64: antal punkter/trekanter, knoglenavne, positioner i 0,1 mm som int16, trekanter som uint16, 4 knogler + vægte pr. punkt som uint8). `hq.js` pakker den ud ved indlæsning og binder den til X Bots knogler (`R.fig`, `THREE.SkinnedMesh`, `new THREE.Skeleton`); X Bots egen krop skjules. Skelettet er X Bots, så alle 163 øvelser virker uændret; kun armene er rykket 3,5 cm ud til siden (`DX` i hq.js), fordi den nye krop har bredere skuldre.
+- **Sådan blev den lavet** (scripts i scratchpad `bl/`, venv `bl/venv`, MPFB i `bl/mpfb2` som brugerudvidelse): `build.py` (makroer: mand, muskler 1,0, vægt 0,42, højde 0,6, plus muskelmål for arme, ben, bryst, ryg og mave; MPFB's indbyggede skelet `mixamo` med vægte), `finish.py` (kun kroppen; ansigtet fjernes: indvendige flader i mund, øjne og næsebor slettes og lukkes, hovedet voxel-remeshes og glattes, og kroppens hoved krympes ind på det (shrinkwrap + afslapning)), `dump.py` (punkter, vægte og led til npz), `retarget2.py` (stiller kroppen i T-stilling med egne knogler og bøjer rummet blødt med RBF, så leddene lander på X Bots led; fodsålen presses op til gulvet), `pack.py` (skriver `figur-data.js`). `render.py`/`sheet.py` tegner kontrolbilleder i Cycles.
+- **Muskelstilen er standard** (`bx.hqstyle` ≠ `'old'`), afkrydsningen hedder nu "Muskler lyser op". Uden den er den nye krop mørk som X Bot. Shortsene regnes nu pr. pixel ud fra hvilestillingen (`vBP` i shaderen, `uS` = skala), så kanten er skarp, og gløden lyser ikke gennem shortsene.
+- Tjek: `anat.js ALL` giver samme fund som med X Bot plus to små tommelfinger-vinkler inde i handskerne (jab-cross, kombinationer på sæk). Hover, rutine-hover og timer testet (`pw-hqhover.js`, `pw-hqrut.js`), og ark af flere øvelser (`hq-sheet-mq.js`).
+- Kan forbedres: musklernes tegning er blødere end på Mathias' billeder (kan skærpes med et normal-map eller flere muskelmål), en lille fordybning ved næseborene, og muskelkortet (`mqSetup`) er stadig regnet efter X Bots mål.
 
 ## Seneste ændringer (21. december 2026: prøve på ny stil med muskler)
 
