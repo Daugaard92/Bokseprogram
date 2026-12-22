@@ -27,7 +27,6 @@ Appen leveres som én fil: `Bokseprogram.html` (ca. 830 KB, heraf ca. 600 KB øv
 | `src/tools/` | også `ANIM3D.md` (format for den nye figur), `render3d.js` (tegn og kontrollér), `anim3d-status.js` og `ANIM3D-STATUS.md` (hvor langt vi er) |
 | `src/fig3d.js` | 3D-figuren med three.js (prøve), `FIG3D` og `anPut` |
 | `src/hq.js` | Figur i høj kvalitet (prøve): rigget model, dialogen `#hq`, de håndlavede øvelser `exercises(D)` |
-| `src/figur-data.js` | `FIG_B64`: den nye muskuløse krop (MPFB/Blender), bundet til X Bots skelet i `hq.js` |
 | `src/xbot-glb.js` | `XBOT_B64`: Mixamos X Bot som glb i base64 (Mathias hentede den med sin egen konto) |
 | `src/salkort.js` | Salkort: plantegning af salen i rutinernes hover-vindue (`SK`) |
 | `src/anim.js` | Animationer af øvelser (streg-figurer, `MOVES`) og hover-vinduerne |
@@ -97,6 +96,12 @@ Der er ingen testsuite. Jeg testede sådan:
 - Scripts til Playwright-testene ligger i scratchpad (`pw4`–`pw14`); de kører mod `file://` og fejler, hvis `data-kat`-knapperne ikke findes (typisk en JS-fejl ved indlæsning, så tjek `pageerror`).
 - Synkroniseringen til Claude-kontoen er ikke testet uden for artifacten.
 - Testudgaven (https://claude.ai/artifact/EB5e6VrckgCuPMJNMSu4fx) er fra version 16 udgivet med `capabilities: { db: {}, user: {} }`, så synkroniseringen virker der. Opdateres den originale artifact, skal den have de samme capabilities. Dokumentet ligger under `data/users/<id>/` og kan ikke læses af andre, heller ikke af Claude.
+
+## Seneste ændringer (22. december 2026, sent: tilbage til Adobe-figuren)
+
+- **Mathias valgte X Bot (Adobe Mixamo) igen:** "den gamle figur, som var i programmet fra Adobe, var pænere". `src/hq.js`, `body.html` og `build.sh` er lagt tilbage til `de0a8d5`; `src/figur-data.js`, `FIG_B64` og `MD_GLSL` er væk. Afsnittet nedenfor om den nye krop fra Blender er kun historik. Byg ikke en ny krop, medmindre han beder om det.
+- "Ny stil med muskler (prøve)" er slået fra som standard og gemmes nu i `bx.hqglow` (før `bx.hqstyle`, som den fjernede figur kunne have sat til `'mq'` i browseren).
+- En figur lavet af en skulptur fra CGTrader ligger kun på den lokale gren `ny-figur-cgtrader`. Den må ikke skubbes eller udgives: licensen er ikke bekræftet, og Mathias valgte den fra.
 
 ## Seneste ændringer (22. december 2026: ny figur bygget i Blender)
 
