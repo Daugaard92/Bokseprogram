@@ -27,7 +27,9 @@ Appen leveres som én fil: `Bokseprogram.html` (ca. 830 KB, heraf ca. 600 KB øv
 | `src/tools/` | også `ANIM3D.md` (format for den nye figur), `render3d.js` (tegn og kontrollér), `anim3d-status.js` og `ANIM3D-STATUS.md` (hvor langt vi er) |
 | `src/fig3d.js` | 3D-figuren med three.js (prøve), `FIG3D` og `anPut` |
 | `src/hq.js` | Figur i høj kvalitet (prøve): rigget model, dialogen `#hq`, de håndlavede øvelser `exercises(D)` |
-| `src/muskler.js` | `MUS` (17 muskelgrupper), `MUSKLER` (muskler pr. øvelse, alle 163), `musForklaring` (forklaringen til det røde) |
+| `src/hq-data.js` | `HQNYE`: 645 øvelser til den nye figur som rettelser til deres `ANIM3D`-beskrivelse |
+| `src/hq-overfoer.js` | `hqOverfoer(spec, D, ret)`: regner en `ANIM3D`-beskrivelse om til den nye figur |
+| `src/muskler.js` | `MUS` (17 muskelgrupper), `MUSKLER` (muskler pr. øvelse, alle 808), `musForklaring` (forklaringen til det røde) |
 | `src/udstyr.js` | Håndvægt, kettlebell, sandsæk og boksehandsker i 3D (`UDSTYR`), fælles for den nye og den gamle 3D-figur |
 | `src/udstyr-data.js` | Kettlebellens pakkede form og overflade (plaggy, CC0) |
 | `src/xbot-glb.js` | `XBOT_B64`: Mixamos X Bot som glb i base64 (Mathias hentede den med sin egen konto) |
@@ -99,6 +101,18 @@ Der er ingen testsuite. Jeg testede sådan:
 - Scripts til Playwright-testene ligger i scratchpad (`pw4`–`pw14`); de kører mod `file://` og fejler, hvis `data-kat`-knapperne ikke findes (typisk en JS-fejl ved indlæsning, så tjek `pageerror`).
 - Synkroniseringen til Claude-kontoen er ikke testet uden for artifacten.
 - Testudgaven (https://claude.ai/artifact/EB5e6VrckgCuPMJNMSu4fx) er fra version 16 udgivet med `capabilities: { db: {}, user: {} }`, så synkroniseringen virker der. Opdateres den originale artifact, skal den have de samme capabilities. Dokumentet ligger under `data/users/<id>/` og kan ikke læses af andre, heller ikke af Claude.
+
+## Seneste ændringer (23. december 2026, nat: den nye figur på alle 808 øvelser)
+
+- Mathias bad om animationer til "de resterende øvelser som mangler". De sidste 645 har nu den nye figur med muskler og forklaring, så alle 808 i biblioteket er dækket. Arbejdet ligger på grenen `alle-oevelser` og i testudgaven; **det er ikke på `main`, før Mathias siger til.**
+- De 163 håndlavede i `exercises(D)` er uændrede (målt led for led mod `main`). De nye står i `HQNYE` (hq-data.js) og regnes om fra `ANIM3D` af `hqOverfoer`. Alle er set på ark og sammenholdt med beskrivelsen; ca. 330 fik særlige rettelser.
+- **Felter i `HQNYE[navn]`:** `an` (ny beskrivelse i stedet for `ANIM3D`), `ak` (rettelser til beskrivelsen pr. nøglestilling), `ks` (rettelser til den færdige stilling; nøgle `'1,3'` eller `'*'`), `s` (færdige stillinger), `dur` (sekunder pr. nøgle), `st` (`'a'` strakte arme, `'b'` strakte ben, `'g'` garde, `'h'` L-hold), `kam` (kamera), `felt` (lægges oven på øvelsen), `partner`.
+- **Nyt i `poseAt`:** `nr: [til siden, hagen ind]` (nakken), `tk` (tæerne op/ned), `kn` (hænderne knyttes 0–1), `ar/al` (anklen); `naer: true` på en øvelse = nærbillede, kameraet flyttes ikke. Hænderne slipper bolden, mens den flyver.
+- **Makker:** `lavMakker` laver en blålig figur mere af samme krop, med egne handsker, pletter og redskaber.
+- Ny øvelse: skriv den i `ANIM3D`, giv den en linje i `HQNYE` (tom `{}` er nok, hvis den ser rigtig ud) og i `MUSKLER`.
+- Værktøj (scratchpad `rest/`, se `GUIDE.md`): `tegn.sh` (ark og mål), `tjek.js`, `ens.js`/`ens2.js` (sammenlign to udgaver), `slut.js` (hover, dialog, timer på 1280 og 390 px).
+- **Kendte rester:** maven bevæger sig ikke i mavesug; ryggen runder kun lidt (kat/kamel, hollow-planke); håndleddet bøjer ikke i underarmscurl og på håndryggen i håndleds-armbøjning; ensidige øvelser og kast viser én side; hovedet 3–8 cm nede i måtten i nogle hofteløft og skulderstand; lodret træk i dørkarm vises med en stang; håndklædet er et tyndt reb, og i assisteret etarms-makkertræk mangler det; slideren mangler i slider pull-through og under låret i makkertræk på slidere; bolden ruller ikke i ujævn squat.
+- **Åbne spørgsmål til Mathias:** klokke-udfald (vende sig helt eller blive ved med at se mod 12), udfald med diagonal ræk (modsat hånd til hoften), curtsy lunge med ræk (til siden eller i kryds), basketball-kast (makker eller væg), sideplanke med benløft (øverste arm op eller på hoften), benløft med power bar (stangen bag hovedet eller over brystet).
 
 ## Seneste ændringer (23. december 2026, sidst: nye boksehandsker)
 

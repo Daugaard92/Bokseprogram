@@ -33,7 +33,7 @@ const hqOverfoer = (() => {
       const fTop = { r: top(scene, F.r), l: top(scene, F.l) }, fOn = (k) => F[k].y < 0.06 ? 0 : fTop[k] && Math.abs(F[k].y - fTop[k]) < 0.1 ? fTop[k] : null;
       const kneeA = { r: J.kneeR, l: J.kneeL }, kMin = Math.min(kneeA.r.y, kneeA.l.y), hipA = { r: J.hipR, l: J.hipL };
       const lean = P.lean / RAD > 180 ? P.lean / RAD - 360 : P.lean / RAD, sway = P.sway / RAD, skuld = lean < -58 && pel.y >= 0.155 && J.neck.y < 0.45 && !top(scene, J.neck) && !(J.neck.y > 0.32 && (onF(hr) || onF(hl)) && lean > -80), ligger = pel.y < 0.19 || (skuld && lean > -175 && F.r.y < 0.2 && F.l.y < 0.2 && pel.y < 0.19), forover = lean > 45, side = Math.abs(sway) > 45;
-      const q = { yaw: P.yaw / RAD, tyaw: P.tyaw / RAD, lean, sway, head: P.head / RAD }; if (o.e) q.e = o.e;
+      const q = { yaw: P.yaw / RAD, tyaw: P.tyaw / RAD, lean, sway, head: P.head / RAD, ar: P.ar / RAD, al: P.al / RAD }; if (o.e) q.e = o.e;
       let p, upM = up, fwdM = fwd; const FM = {}, HM = {}, kneel = {};
       const slope = (k) => (pel.y - F[k].y) / (len(sub(F[k], hipA[k])) || 1);
       for (const k of ['r', 'l']) kneel[k] = kneeA[k].y < 0.11 && F[k].y < 0.1 && len(sub(F[k], hipA[k])) < 0.72 && !ligger && !side && o.base !== 'lunge';
@@ -53,7 +53,7 @@ const hqOverfoer = (() => {
           const tT = best + dl; upM = add(mul(head, Math.cos(tT)), v(0, Math.sin(tT), 0)); fwdM = add(mul(head, Math.sin(tT)), v(0, -Math.cos(tT), 0)); q.lean = 90 - tT / RAD;
           const rel = L1 * Math.cos(best) + (KH + TS) * Math.cos(tT) - ZB * Math.sin(tT); /* skulderen foran anklen */
           const A = fast('f' + k0, fA, () => { const z = h1(H[hk]) + (h1(shA) - h1(H[hk])) * (albue ? 1 : kA) - rel, m = add(fA, head, z - aH); m.y = yA; return m; });
-          p = add(add(add(hor(add(A, head, -h1(A))), head, h1(A) + L1 * Math.cos(best)), v(0, yA + L1 * Math.sin(best), 0)), upM, KH); const lat = sub(hor(pel), mul(head, h1(pel))); p.x += lat.x - (A.x - head.x * h1(A)); p.z += lat.z - (A.z - head.z * h1(A)); FM[k0] = A; } }
+          p = add(add(add(hor(add(A, head, -h1(A))), head, h1(A) + L1 * Math.cos(best)), v(0, yA + L1 * Math.sin(best), 0)), upM, KH); const lat = sub(hor(pel), mul(head, h1(pel))); p.x += lat.x - (A.x - head.x * h1(A)); p.z += lat.z - (A.z - head.z * h1(A)); FM[k0] = A; const k1 = k0 === 'r' ? 'l' : 'r'; /* den anden fod lige så langt fra hænderne, når den er det i beskrivelsen */ if (fOn(k1) != null && !kneel[k1] && Math.abs(h1(F[k1]) - aH) < 0.04) FM[k1] = add(v(F[k1].x, A.y, F[k1].z), hor(sub(A, fA))); } }
       else if (haand) { /* håndstand, hovedstand og fødder på væggen: kroppen hænger på hænderne */ const hk = hc[0], hy = hOn(hk), shA = J.neck, rel = sub(shA, v(hor(H[hk]).x, hy, H[hk].z)), aA = sub(J[hk === 'r' ? 'shR' : 'shL'], H[hk]), la = /a/.test(st) && len(aA) > 0.4 ? 1 : len(aA) / 0.57, k = la > 0.86 ? D.arm * 0.985 / len(aA) : kA, sh = v(H[hk].x + rel.x * k, hy + (la > 0.86 ? Math.abs(aA.y) * k + 0.005 : rel.y * k + 0.03), H[hk].z + rel.z * k); const mx = 0.5 * (hr.x + hl.x), mz = 0.5 * (hr.z + hl.z); if (hc.length === 2) { sh.x = mx + (shA.x - mx) * k; sh.z = mz + (shA.z - mz) * k; }
         p = add(add(sh, upM, -TS), fwdM, ZB); }
       else if (side && !ligger && hc.length) { /* sideplanke: lige krop fra ankel til skulder, på strakt arm eller underarm */
@@ -129,6 +129,7 @@ const hqOverfoer = (() => {
     if (ret.an) spec = ret.an; /* an: hele beskrivelsen skrevet om */
     if (ret.ak || ret.scene) { spec = { ...spec, scene: ret.scene || spec.scene, s: spec.s.map(([o, d], i) => { o = { ...o, ...((ret.ak || {})['*'] || {}) }; for (const k in ret.ak || {}) if (k !== '*' && k.split(',').includes('' + i)) o = { ...o, ...ret.ak[k] }; for (const k in o) if (o[k] === null) delete o[k]; return [o, d]; }) }; }
     if (spec.s.some(x => x[0].base === 'guard') && !ret.ejSpejl && spec.s) { spec = { ...spec, cam: { f: 'fr', fr: 'f', s: 'sr', sr: 's' }[spec.cam || 'f'] || spec.cam, s: spejl(spec.s), scene: (spec.scene || []).map(o => ({ ...o, x: -(o.x || 0) })) }; if (spec.partner) spec.partner = { ...spec.partner, s: spejl(spec.partner.s) }; }
+    if (ret.ks) { const u = {}; for (const k in ret.ks) for (const i of k.split(',')) u[i] = { ...(u[i] || {}), ...ret.ks[k] }; ret = { ...ret, ks: u }; } /* '1,3' = stilling 1 og 3 */
     const S0 = D.hipY / 0.86, scene = spec.scene || [], ps = [].concat(spec.p || []), has = (x) => ps.includes(x);
     const hands = (s) => s.flatMap(([o]) => { const P = AN3.pose(o); return [P.hr, P.hl]; });
     let s = ret.s ? ret.s.map(([q, d]) => [{ ...q }, d, {}]) : krop(spec.s, D, scene, spec.partner ? hands(spec.partner.s) : null, (ret.st || '') + (has('gloves') ? 'g' : ''));
@@ -150,7 +151,7 @@ const hqOverfoer = (() => {
     const an = scene.find(o => o.t === 'trx'); if (an) { an.h = Math.max(an.h || 2.4, 2.4); ud.scene = scene.map(o => ({ ...o })); ud.trxA = [an.x || 0, an.h, an.z || 0]; }
     /* makkeren */
     const M = ret.partner || spec.partner; if (M) { const k = M.meter ? M.s.map(([q, d]) => [q, d, {}]) : krop(M.s, D, scene, hands(spec.s)), pp = [].concat(M.p || []); ud.partner = { lift: M.lift == null ? 0.08 : M.lift, flat: true, glat: true, fist: M.s.some(x => x[0].base === 'guard') && !M.p ? 1 : 0, s: k.map(([q, d], i) => [deel(ret1(ret1(q, (ret.pks || {})['*']), (ret.pks || {})[i]), S0), d]) };
-      if (k.some(x => x[2].kneel)) ud.partner.kneel = true; if (pp.includes('plet')) ud.partner.plet = true; if (pp.includes('gloves')) ud.partner.gloves = true; if (pp.includes('bar')) ud.partner.bar = true; if (pp.includes('ball')) ud.partner.ball = true; if (pp.includes('rope')) ud.partner.ekstra = ['rope2']; Object.assign(ud.partner, ret.pfelt || {}); }
+      if (k.some(x => x[2].kneel)) ud.partner.kneel = true; if (pp.includes('plet')) ud.partner.plet = true; if (pp.includes('gloves') || (has('gloves') && !pp.length && M.s.some(x => x[0].base === 'guard'))) ud.partner.gloves = true; if (pp.includes('bar')) ud.partner.bar = true; if (pp.includes('ball')) ud.partner.ball = true; if (pp.includes('rope')) ud.partner.ekstra = ['rope2']; Object.assign(ud.partner, ret.pfelt || {}); }
     /* kamera: samme vinkel som den lille figurs, rettet mod midten af bevægelsen; afstanden findes af camFit */
     const pts = [...s, ...(ud.partner ? ud.partner.s.map(([q]) => [Object.fromEntries(['p', 'hr', 'hl', 'fr', 'fl'].map(f => [f, q[f].map(x => x * S0)])), 0]) : [])].flatMap(([q]) => { const l = q.lean * RAD || 0, y = q.yaw * RAD || 0, t = (q.sway || 0) * RAD, u = [Math.sin(l) * Math.sin(y) + Math.sin(t) * Math.cos(y), Math.cos(l) * Math.cos(t), Math.sin(l) * Math.cos(y) - Math.sin(t) * Math.sin(y)]; return [q.p, q.hr, q.hl, q.fr, q.fl, q.p.map((x, i) => x + 0.75 * u[i])]; });
     for (const o of scene) if (o.t === 'cone' || o.t === 'stool' || o.t === 'ball') pts.push([o.x || 0, 0, o.z || 0]);
