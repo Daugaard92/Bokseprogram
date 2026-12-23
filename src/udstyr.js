@@ -141,5 +141,18 @@ const UDSTYR = (() => {
       return [[krop, M.laeder], [rem, M.rem], [saml(T, sting), M.sting], [saml(T, [...soem, [ring(-0.0915, 0.0005, 0.0038), id]]), M.kant], [new T.CircleGeometry(0.0535, 32).applyMatrix4(new T.Matrix4().makeTranslation(0, -0.007, -0.0936).multiply(new T.Matrix4().makeScale(1, 0.9, 1)).multiply(new T.Matrix4().makeRotationY(Math.PI))), M.for_]]; });
     return gruppe(T, d);
   }
-  return { haandvaegt, kettlebell, sandsaek, handske };
+  /* ---------- plethandske: pladen i planet xy med forsiden mod +z, midten i (0, 0, 0) ---------- */
+  function plet(T) {
+    const d = hent(T, 'plet', () => { const pr = [[0, 0.036], [0.05, 0.035], [0.085, 0.03], [0.103, 0.018], [0.107, 0], [0.1, -0.014], [0, -0.016]].reverse(), rx = new T.Matrix4().makeRotationX(Math.PI / 2), sk = new T.Matrix4().makeScale(0.94, 1.16, 1);
+      const ring = (r, z, t) => [new T.TorusGeometry(r, t, 8, 48), sk.clone().multiply(new T.Matrix4().makeTranslation(0, 0, z))];
+      return [[saml(T, [[drej(T, pr, 44), sk.clone().multiply(rx)]]), mat(T, 0x1c1e22, 0.5)], [saml(T, [ring(0.05, 0.034, 0.003), ring(0.106, 0.002, 0.004)]), mat(T, 0xc8ff00, 0.45)], [saml(T, [[new T.SphereGeometry(0.02, 20, 14), new T.Matrix4().makeTranslation(0, 0, 0.022)]]), mat(T, 0xc4121b, 0.5)]]; });
+    return gruppe(T, d);
+  }
+  /* ---------- kegle: foden på gulvet ---------- */
+  function kegle(T) {
+    const d = hent(T, 'kegle', () => { const kr = (y) => 0.082 - 0.066 * (y - 0.014) / 0.226, bånd = (a, b) => [[kr(a) + 0.0012, a], [kr(b) + 0.0012, b]];
+      return [[saml(T, [[drej(T, [[0, 0], [0.115, 0], [0.118, 0.006], [0.112, 0.014], [0.082, 0.014], [0.016, 0.24], [0.01, 0.246], [0, 0.246]], 40), new T.Matrix4()]]), mat(T, 0xff7a14, 0.55)], [drej(T, bånd(0.09, 0.14), 40), mat(T, 0xf2f2f2, 0.5)]]; });
+    return gruppe(T, d);
+  }
+  return { haandvaegt, kettlebell, sandsaek, handske, plet, kegle };
 })();

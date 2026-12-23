@@ -150,7 +150,9 @@ const AN3 = (() => {
     ['yaw', 'tyaw', 'lean', 'sway', 'head', 'fyr', 'fyl', 'ar', 'al'].forEach(k => { o[k] = lerp(a[k], b[k], e); });
     ['p', 'fr', 'fl', 'hr', 'hl'].forEach(k => { o[k] = v3(lerp(a[k].x, b[k].x, e), lerp(a[k].y, b[k].y, e), lerp(a[k].z, b[k].z, e)); });
     const arc = Math.sin(Math.PI * t);
-    ['fr', 'fl'].forEach(k => { const d = sub(b[k], a[k]); if (lift && Math.hypot(d.x, d.z) > 0.03 && a[k].y < 0.02 && b[k].y < 0.02) o[k].y += lift * arc; });
+    if (lift && lift.skift && ['fr', 'fl'].every(k => a[k].y < lift.y && b[k].y < lift.y && Math.hypot(b[k].x - a[k].x, b[k].z - a[k].z) > 0.03)) { /* begge fødder flytter sig: et skridt ad gangen */
+      ['fr', 'fl'].forEach((k, i) => { const u = Math.max(0, Math.min(1, (i ? t - 0.46 : t) / 0.54)), w = EASE(u); o[k] = v3(lerp(a[k].x, b[k].x, w), lerp(a[k].y, b[k].y, w) + lift.h * Math.sin(Math.PI * u), lerp(a[k].z, b[k].z, w)); }); }
+    else ['fr', 'fl'].forEach(k => { const d = sub(b[k], a[k]); const lh = lift && lift.y ? lift.h : lift, ly = lift && lift.y ? lift.y : 0.02; if (lh && Math.hypot(d.x, d.z) > 0.03 && a[k].y < ly && b[k].y < ly) o[k].y += lh * arc; });
     o.rope = a.rope == null || b.rope == null ? null : a.rope + (((b.rope - a.rope) % 360) + 360) % 360 * t; /* tovet drejer altid fremad, også fra 360 tilbage til 0 */ o.ks = lerp(a.ks, b.ks, e); o.e = a.e;
     return o;
   }
