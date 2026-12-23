@@ -399,6 +399,8 @@ dialog[open]{display:flex;flex-direction:column}
 .rdemo-anims figure{margin:0;flex:1;min-width:0;text-align:center}
 .rdemo-anims figcaption{font-size:11px;line-height:1.2;color:var(--muted);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rdemo-svg svg{max-width:100%;height:auto}
+.rdemo-anims figure{min-width:0;overflow:hidden}
+.rdemo-anims canvas{display:block;max-width:100%;height:auto !important}
 .rdemo-list{font-size:12.5px;line-height:1.4;color:var(--muted);margin:0}
 .rdemo-list b{color:var(--ink);font-weight:650}
 [data-rut]{cursor:help}
@@ -668,8 +670,21 @@ dialog.hq::backdrop{background:rgba(0,0,0,.7);backdrop-filter:blur(4px)}
 .hq-top p{margin:2px 0 0;color:#a8a8a8;font-size:13px;max-width:36em}
 .hq-sp{display:flex;align-items:center;gap:10px;background:rgba(27,28,31,.85);border:1px solid #2a2a2a;border-radius:999px;padding:6px 14px;font-size:13px}
 .hq-sp input{width:min(260px,46vw);accent-color:var(--fit,#c8ff00)}
-.hq-st{cursor:pointer}.hq-st input{width:auto;margin:0}
-.hq-m{margin:4px 0 0;font-size:13px;color:#ff7a45}.hq-m b{color:#ff4d12}
+.hq-m{flex:1 0 100%;pointer-events:none}.hq-m .mus-h{font-size:14px}.hq-m[hidden]{display:none}
+.hq-tip a{color:inherit}
+/* forklaringen til det røde på figuren */
+.mus{font-size:12.5px;line-height:1.35;color:#c9c9c9}.mus p{margin:0}.mus b{color:#fff;font-weight:700}
+.mus-h{color:#fff;font-weight:700;font-size:13px;margin-bottom:4px!important}
+.mus-l{display:flex;gap:7px;align-items:flex-start;margin-top:3px!important}
+.mus-1,.mus-2{flex:none;display:inline-block;width:12px;height:12px;border-radius:3px;margin-top:2px;background:#ff2a14;box-shadow:0 0 8px rgba(255,42,20,.7)}
+.mus-2{background:#dd8278;box-shadow:none}
+.demo .mus,.t-mus{display:none}.hq-on~.mus{display:block}
+.demo-svg+.mus{margin:8px 0;padding:8px 10px;border-radius:10px;background:rgba(255,42,20,.1);border:1px solid rgba(255,42,20,.35)}
+.rdemo figure .mus{font-size:11px;line-height:1.2;text-align:left;margin-top:4px}.rdemo figure .mus-1{width:9px;height:9px;margin-top:2px}.rdemo figure .mus-l{gap:4px}
+@media (max-width:600px){.t-anim canvas{width:156px !important;height:auto !important}.t-mus{font-size:12.5px;line-height:1.35;margin-top:4px;margin-bottom:2px}.t-mus .mus-h{margin-bottom:2px}}
+.mus-note{display:none;font-size:11.5px;line-height:1.4;color:var(--muted);margin:2px 0 6px}.rdemo-anims:has(.hq-on)+.mus-note{display:block}.mus-note i{width:10px;height:10px;margin:0 5px 0 0;vertical-align:-1px}
+.t-mus{text-align:left;max-width:min(92vw,520px);font-size:14px}.t-mus .mus-h{font-size:14px}
+@media (max-height:640px){.t-mus{display:none!important}}
 .hq-sp output{min-width:3.5em;text-align:right;font-variant-numeric:tabular-nums;color:var(--fit,#c8ff00);font-weight:700}
 .hq-tip{margin:0;color:#8a8a8a;font-size:12px}
 .hq-chips{display:flex;gap:6px;flex-wrap:wrap}

@@ -202,7 +202,8 @@ const FIG3D = (() => {
 })();
 /* Tegn en animation ind i et element: den nye figur i høj kvalitet (HQ), hvis øvelsen er lavet i den, ellers 3D-figuren, når den er slået til og klar, ellers SVG-figuren. */
 function anPut(el, B, time, w, h) {
-  if (B && B.hq && FIG3D.on && typeof HQ !== 'undefined') { if (HQ.ok()) { try { if (HQ.draw(el, B.hq, time, w || 310, h || 230)) return; } catch (e) { console.warn('HQ-figur', e); } } else HQ.warm(); } /* den nye figur, når den er hentet; indtil da den gamle */
+  if (B && B.hq && FIG3D.on && typeof HQ !== 'undefined') { if (HQ.ok()) { try { if (HQ.draw(el, B.hq, time, w || 310, h || 230)) { el.classList.add('hq-on'); return; } } catch (e) { console.warn('HQ-figur', e); } } else HQ.warm(); } /* den nye figur, når den er hentet; indtil da den gamle */
+  el.classList.remove('hq-on'); /* forklaringen til det røde (.mus) vises kun sammen med den nye figur */
   if (B && B.three && FIG3D.ready()) { try { FIG3D.draw(el, B, time, w || 310, h || 230); return; } catch (e) { console.warn('3D-figur', e); } }
   el.innerHTML = anSvg(B, time, w, h);
 }

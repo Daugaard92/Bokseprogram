@@ -27,6 +27,7 @@ Appen leveres som én fil: `Bokseprogram.html` (ca. 830 KB, heraf ca. 600 KB øv
 | `src/tools/` | også `ANIM3D.md` (format for den nye figur), `render3d.js` (tegn og kontrollér), `anim3d-status.js` og `ANIM3D-STATUS.md` (hvor langt vi er) |
 | `src/fig3d.js` | 3D-figuren med three.js (prøve), `FIG3D` og `anPut` |
 | `src/hq.js` | Figur i høj kvalitet (prøve): rigget model, dialogen `#hq`, de håndlavede øvelser `exercises(D)` |
+| `src/muskler.js` | `MUS` (17 muskelgrupper), `MUSKLER` (muskler pr. øvelse, alle 163), `musForklaring` (forklaringen til det røde) |
 | `src/xbot-glb.js` | `XBOT_B64`: Mixamos X Bot som glb i base64 (Mathias hentede den med sin egen konto) |
 | `src/salkort.js` | Salkort: plantegning af salen i rutinernes hover-vindue (`SK`) |
 | `src/anim.js` | Animationer af øvelser (streg-figurer, `MOVES`) og hover-vinduerne |
@@ -96,6 +97,40 @@ Der er ingen testsuite. Jeg testede sådan:
 - Scripts til Playwright-testene ligger i scratchpad (`pw4`–`pw14`); de kører mod `file://` og fejler, hvis `data-kat`-knapperne ikke findes (typisk en JS-fejl ved indlæsning, så tjek `pageerror`).
 - Synkroniseringen til Claude-kontoen er ikke testet uden for artifacten.
 - Testudgaven (https://claude.ai/artifact/EB5e6VrckgCuPMJNMSu4fx) er fra version 16 udgivet med `capabilities: { db: {}, user: {} }`, så synkroniseringen virker der. Opdateres den originale artifact, skal den have de samme capabilities. Dokumentet ligger under `data/users/<id>/` og kan ikke læses af andre, heller ikke af Claude.
+
+## Seneste ændringer (23. december 2026, aften: Mandrake-figuren på alle 163, muskelforklaring)
+
+- Mathias godkendte Mandrake-figuren med shorts ("Ja, vi kører med den") og bad om en tydelig forklaring af det røde. **Godkendt og lagt online på `main` 23. december 2026** ("Læg figuren online"), samlet i én commit. Skub ikke grenene `ny-figur-3` og `ny-figur-4`: deres historik rummer den fravalgte figur.
+- **Musklerne står i `src/muskler.js`:** `MUSKLER[navn] = [hovedmuskler, hjælpemuskler, 's' ved udstræk]`, skrevet for hver øvelse (den gamle regel ud fra ord i navnet er væk). Nye øvelser i `HQ.NAMES` skal have en linje her (tjek: scratchpad `mustjek.js`).
+- **Omridsene står i `MFORM` i hq.js** (T-stilling, meter, forside/bagside). `mqSetup` giver hver hudprik en vægt, og kanten findes pr. pixel. Hudens retning glattes over naboerne. Kort over alle grupper: scratchpad `mkort.js ud.png`. Hovedmuskler er klart røde, hjælpemuskler lyserøde. Farverne i CSS (`.mus-1`, `.mus-2`) skal ligne dem på figuren.
+- Forklaringen (`.mus`) vises i 3D-dialogen, hover over en øvelse, rutinernes hover (kort udgave) og timeren (`#t-mus`), kun sammen med den nye figur (klassen `hq-on` fra `anPut`). Muskelstilen er altid slået til; afkrydsningen "Ny stil med muskler" og `bx.hqglow` er væk.
+- Krediteringen (Mandrake, CC BY 4.0, ændret) står nederst i 3D-dialogen. Den skal blive der.
+- Rettet undervejs: vinduesviskere (lårene gik ind i hinanden), dips (strakte arme øverst, kamera fra siden, så triceps ses).
+- Kendt rest: balders kant er let takket i "knæ til brystet liggende", hvor huden strækkes meget.
+
+## Prøve (23. december 2026, middag): figuren fra Mandrake
+
+- Mathias syntes ikke, khalladi-ismails figur (grenen `ny-figur-3`) var pæn nok, så den er ikke udgivet. Han uploadede i stedet "Male body base mesh (highpoly)" af Mandrake (https://sketchfab.com/3d-models/male-body-base-mesh-highpoly-9311f4f8fa1a4fe4bb0027ff7e8fd795, **CC BY 4.0**): må bruges på en offentlig side, når kunstneren, licensen og "ændret" står i programmet.
+- Prøven ligger på grenen `ny-figur-4`. Den er siden godkendt og bruges nu på alle 163 øvelser (se ovenfor).
+- Bygges af scratchpad `ny4/r/rig.py 92000` (som `kh/r`). Nyt i forhold til før: vægten mellem bækken og lår lægges efter lyske og balle (varmevægtene gav ballerne til låret, så de blev trukket op i ryggen i squat), og lænd og bagskulder er gjort blødere.
+- Muskelstilen er dæmpet (grå hud, mindre kantlys, svagere glød gennem shortsene), og ørerne lyser ikke længere med skuldrene. Film: scratchpad `film.js navn mappe kamera`.
+
+## Seneste ændringer (23. december 2026: ny figur fra khalladi-ismail)
+
+- **Figuren er "Realistic male body" af khalladi-ismail** (CGTrader model 2593724, Royalty Free License, no AI). Mathias hentede den gratis og uploadede `Male-High.FBX` (2,26 mio. flader = modellens 8.828 flader underdelt 256 gange, så filen er den rigtige). Vilkårene (21A.3) kræver, at modellen er beskyttet mod udtræk; den ligger derfor kun i vores eget pakkede format (`FIG_B64`). Læg aldrig den oprindelige FBX/OBJ i repoet.
+- Arbejdet ligger på grenen `ny-figur-3`, lavet ud fra `main`. **Grenene `ny-figur-2` og `ny-figur-cgtrader` rummer en anden figur (daniartist, model 3311273, "PERSONAL USE") og må aldrig skubbes.** Brug aldrig `git push --all`.
+- Bygges af scratchpad `kh/`: `w/imp.py` og `w/pre.py` (FBX til punkter), `w/fing.py` (fingrenes midterlinjer), `r/skel.py` (led målt på figuren), `r/oejne.py` (to simple øjne, filen har tomme øjenhuler), `r/rig.py 92000` (vægte, T-stilling, pakning til `src/figur-data.js`). `r/byg.sh billede.png` kører det hele.
+- Toe touch og frøløft: fødderne vendte om, når benene stod lodret, fordi `legPole` pegede langs benet. Lodrette ben på ryggen skal have en `legPole`, der peger mod hovedet (-z).
+- Alle 163 øvelser er set på ark. Kendte rester: ryg og balder går 2–6 cm ned i måtten, når figuren ligger eller sidder; underarmen strejfer kæben et øjeblik i halo; håndfladerne rører lårene i løb.
+
+## Fra 22. december 2026: hvad der hører til figuren
+
+- Mathias bad om at bruge den nye figur på alle 163 øvelser i `HQ.NAMES`, med hver øvelse læst igennem efter beskrivelsen. **Armbøjninger og planker er på flade hænder;** knyttede hænder kun, når beskrivelsen siger det, ved boksning og ved greb om redskaber.
+- Kroppen ligger pakket i `src/figur-data.js` (`FIG_B64`) og bindes i `buildFig` til X Bots knogler; `xbot-glb.js` har nu kun skelettet. `twistFig` stiller hjælpeknoglerne (`ArmH`, `ArmT0/T1`, `ForeT1/T2`, `UpLegH`) efter hver stilling. Muskelkortet regnes i T-stilling, og shortsene findes kun i muskelstilen.
+- `poseAt` stiller benene før armene. `freeArm` holder hånd og underarm ude af hoved, krop og lår og albuen over gulvet (`free: false` slår det fra, brugt i planke med skulderklap). `floorHand` lægger tommelfingeren fladt og holder fingrene over gulvet.
+- Nye felter pr. øvelse: `point`, `arc`, `swing`, `free`, `camFit`, `sideArm`; `goblet: 'cup'` (hænderne under vægtens hoved) og `goblet: true` (begge hænder om grebet: halo, woodchopper, russian twists med håndvægt). `HQ_FIST`/`HQ_THUMB` er den tomme knytnæve. `vee()` giver et omvendt V med strakte ben (pike-armbøjning, dive bomber). Cykelcrunch drejer hænderne med overkroppen.
+- Tjek (scratchpad): `led.js` (led og fart), `anat2.js` (hænder og fødder), `hud.js` (hud gennem gulv, hoved, ben og krop), `ld.js`, `rk2.js`/`ark.sh` (ark), `dlg.js` (dialogen på 1280 og 390 px). Kendt rest: få cm berøring mellem hænder og lår i løb, underarm mod krop i sidesquat og sideudfald, og tommelfingervinkler inde i handsker og greb.
+- Åbent spørgsmål til Mathias: bjørnegang (beskrivelsen siger "hofterne højt", animationen har hoften lavere).
 
 ## Seneste ændringer (22. december 2026, sent: tilbage til Adobe-figuren)
 

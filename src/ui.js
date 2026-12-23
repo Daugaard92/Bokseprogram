@@ -793,7 +793,7 @@ function openTimer(only) {
 /* Animation i timeren for den øvelse, der arbejdes med lige nu. */
 const TA = { key: null, raf: 0 };
 function timerAnim(k) {
-  const el = $('t-anim'); if (!el) return; if (k === TA.key) return; TA.key = k; el.hidden = !k; if (!k) return;
+  const el = $('t-anim'); if (!el) return; if (k === TA.key) return; TA.key = k; el.hidden = !k; $('t-mus').innerHTML = k && k.hq ? musForklaring(k.hq) : ''; if (!k) { el.classList.remove('hq-on'); return; }
   if (reduceMotion()) { el.innerHTML = anSvg(k, 0, 220, 170); return; }
   if (!TA.raf) { const t0 = performance.now(), loop = (now) => { if ($('timer').hidden || !TA.key) { TA.raf = 0; return; } anPut(el, TA.key, (now - t0) / 1000, 220, 170); TA.raf = requestAnimationFrame(loop); }; TA.raf = requestAnimationFrame(loop); }
 }
@@ -1284,5 +1284,4 @@ document.addEventListener('click', (e) => {
 });
 $('hq').addEventListener('close', () => HQ.close());
 $('hq-sp').addEventListener('input', (e) => HQ.setSpeed(+e.target.value));
-$('hq-st').addEventListener('change', (e) => HQ.setStyle(e.target.checked)); /* ny stil med muskler (prøve) */
 addEventListener('resize', () => { if ($('hq').open && HQ.R) { const cv = $('hq-cv'); HQ.R.renderer.setSize(cv.clientWidth, cv.clientHeight, false); HQ.R.cam.aspect = cv.clientWidth / cv.clientHeight; HQ.R.cam.updateProjectionMatrix(); } });

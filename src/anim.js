@@ -350,18 +350,22 @@ const playBtn = (n) => animKey(n) ? `<button class="play" type="button" data-pla
 /* Vinduet med animationen. Det følger musen over øvelser med data-ex, og ▶ åbner og lukker det på telefonen. */
 const DEMO = { B: null, n: null, raf: 0, t0: 0, el: null, holder: null };
 const reduceMotion = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
-function demoShow(n, anchorEl) {
-  const B = animKey(n), box = document.getElementById('demo'); if (!B || !box) return demoHide();
-  const host = anchorEl.closest('dialog') || document.body; if (box.parentNode !== host) host.appendChild(box); /* et åbent dialogvindue ligger øverst, så vinduet skal ind i det */
-  if (DEMO.n !== n) { DEMO.B = B; DEMO.n = n; const e = typeof oevInfo === 'function' ? oevInfo(n) : null, how = e && e.desc && e.desc !== B.c ? e.desc : '';
-    box.classList.toggle('three', !!B.three); box.innerHTML = `<p class="demo-n">${esc(n)}</p><div class="demo-svg"></div><p class="demo-c">${esc(B.c || 'Skitse af bevægelsen')}</p>${how ? `<p class="demo-how"><b>Sådan gør du:</b> ${esc(how)}</p>` : ''}`; DEMO.holder = box.querySelector('.demo-svg'); DEMO.t0 = performance.now(); }
-  box.hidden = false; DEMO.el = anchorEl;
+/* stil et hover-vindue ved siden af det, musen peger på, inden for skærmen */
+function tipPlace(box, anchorEl) {
   const r = anchorEl.getBoundingClientRect(), bw = box.offsetWidth, bh = box.offsetHeight, vw = innerWidth, vh = innerHeight;
   let x = r.right + 12, y; if (x + bw > vw - 8) x = r.left - bw - 12;
   if (x < 8) { x = Math.max(8, Math.min(vw - bw - 8, r.left)); y = r.bottom + 8 + bh > vh ? r.top - bh - 8 : r.bottom + 8; } else y = r.top + r.height / 2 - bh / 2;
   y = Math.max(8, Math.min(vh - bh - 8, y)); box.style.left = x + 'px'; box.style.top = y + 'px';
+}
+function demoShow(n, anchorEl) {
+  const B = animKey(n), box = document.getElementById('demo'); if (!B || !box) return demoHide();
+  const host = anchorEl.closest('dialog') || document.body; if (box.parentNode !== host) host.appendChild(box); /* et åbent dialogvindue ligger øverst, så vinduet skal ind i det */
+  if (DEMO.n !== n) { DEMO.B = B; DEMO.n = n; const e = typeof oevInfo === 'function' ? oevInfo(n) : null, how = e && e.desc && e.desc !== B.c ? e.desc : '';
+    box.classList.toggle('three', !!B.three); box.innerHTML = `<p class="demo-n">${esc(n)}</p><div class="demo-svg"></div>${B.hq ? `<div class="mus">${musForklaring(B.hq)}</div>` : ''}<p class="demo-c">${esc(B.c || 'Skitse af bevægelsen')}</p>${how ? `<p class="demo-how"><b>Sådan gør du:</b> ${esc(how)}</p>` : ''}`; DEMO.holder = box.querySelector('.demo-svg'); DEMO.t0 = performance.now(); }
+  box.hidden = false; DEMO.el = anchorEl;
+  tipPlace(box, anchorEl);
   if (reduceMotion()) { DEMO.holder.innerHTML = [0, .3, .6].map(f => anSvg(B, B.tot * f, 110, 90)).join(''); return; }
-  if (!DEMO.raf) { const loop = (now) => { if (box.hidden) { DEMO.raf = 0; return; } anPut(DEMO.holder, DEMO.B, (now - DEMO.t0) / 1000); DEMO.raf = requestAnimationFrame(loop); }; DEMO.raf = requestAnimationFrame(loop); }
+  if (!DEMO.raf) { const loop = (now) => { if (box.hidden) { DEMO.raf = 0; return; } const on = DEMO.holder.classList.contains('hq-on'); anPut(DEMO.holder, DEMO.B, (now - DEMO.t0) / 1000); if (on !== DEMO.holder.classList.contains('hq-on') && DEMO.el) tipPlace(box, DEMO.el); /* forklaringen kom til eller forsvandt, så højden er ny */ DEMO.raf = requestAnimationFrame(loop); }; DEMO.raf = requestAnimationFrame(loop); }
 }
 /* Hover-vindue for en RUTINE: hvad den går ud på (opsætning, tid, øvelserne) og tre små animationer af de første øvelser. */
 const RDEMO = { id: null, el: null, raf: 0, t0: 0, Bs: [], holders: [] };
@@ -372,17 +376,14 @@ function rutShow(id, anchorEl) {
   if (RDEMO.id !== id) { RDEMO.id = id; const inst = base.inst, names = [...new Set(rutNames(inst.view))], shown = names.slice(0, 10), rest = names.length - shown.length;
     const picks = []; for (const n of names) { const B = animKey(n); if (B) picks.push([n, B]); if (picks.length === 3) break; }
     const tags = [m.grp, inst.timing, `ca. ${tid(base.min * 60)}`].filter(Boolean);
-    box.innerHTML = `<p class="demo-n">${esc(m.name)}</p><p class="rdemo-tags">${tags.map(t => `<span class="et">${esc(t)}</span>`).join('')}</p>${inst.setup ? `<p class="rdemo-setup">${esc(inst.setup)}</p>` : ''}<div class="rdemo-map"></div>${picks.length ? `<div class="rdemo-anims">${picks.map(([n]) => `<figure><div class="rdemo-svg"></div><figcaption>${esc(n)}</figcaption></figure>`).join('')}</div>` : ''}${shown.length ? `<p class="rdemo-list"><b>Øvelser:</b> ${esc(shown.join(', '))}${rest > 0 ? ` og ${rest} til` : ''}</p>` : ''}`;
+    box.innerHTML = `<p class="demo-n">${esc(m.name)}</p><p class="rdemo-tags">${tags.map(t => `<span class="et">${esc(t)}</span>`).join('')}</p>${inst.setup ? `<p class="rdemo-setup">${esc(inst.setup)}</p>` : ''}<div class="rdemo-map"></div>${picks.length ? `<div class="rdemo-anims">${picks.map(([n, B]) => `<figure><div class="rdemo-svg"></div><figcaption>${esc(n)}</figcaption>${B.hq ? `<div class="mus">${musForklaring(B.hq, true)}</div>` : ''}</figure>`).join('')}</div>${picks.some(p => p[1].hq) ? '<p class="mus-note"><i class="mus-1"></i>Rødt på figuren er de muskler, der trænes mest. <i class="mus-2"></i>Dæmpet rødt hjælper til.</p>' : ''}` : ''}${shown.length ? `<p class="rdemo-list"><b>Øvelser:</b> ${esc(shown.join(', '))}${rest > 0 ? ` og ${rest} til` : ''}</p>` : ''}`;
     RDEMO.Bs = picks.map(p => p[1]); RDEMO.holders = [...box.querySelectorAll('.rdemo-svg')]; RDEMO.t0 = performance.now();
     RDEMO.map = box.querySelector('.rdemo-map'); try { RDEMO.scene = SK.scene(m, inst); } catch (e) { RDEMO.scene = null; }
     if (RDEMO.scene) { RDEMO.map.innerHTML = SK.svg(RDEMO.scene, 0, 356) + `<p class="rdemo-mapc">${esc(RDEMO.scene.note)}</p>`; RDEMO.mapSvg = RDEMO.map.firstChild; } else RDEMO.map.remove(); }
   box.hidden = false; RDEMO.el = anchorEl;
-  const r = anchorEl.getBoundingClientRect(), bw = box.offsetWidth, bh = box.offsetHeight, vw = innerWidth, vh = innerHeight;
-  let x = r.right + 12, y; if (x + bw > vw - 8) x = r.left - bw - 12;
-  if (x < 8) { x = Math.max(8, Math.min(vw - bw - 8, r.left)); y = r.bottom + 8 + bh > vh ? r.top - bh - 8 : r.bottom + 8; } else y = r.top + r.height / 2 - bh / 2;
-  y = Math.max(8, Math.min(vh - bh - 8, y)); box.style.left = x + 'px'; box.style.top = y + 'px';
+  tipPlace(box, anchorEl);
   if (reduceMotion()) { RDEMO.holders.forEach((h, i) => { h.innerHTML = anSvg(RDEMO.Bs[i], RDEMO.Bs[i].tot * 0.3, 150, 110); }); return; }
-  if (!RDEMO.raf) { const loop = (now) => { if (box.hidden) { RDEMO.raf = 0; return; } const tt = (now - RDEMO.t0) / 1000; RDEMO.holders.forEach((h, i) => { anPut(h, RDEMO.Bs[i], tt, 150, 110); }); if (RDEMO.scene && RDEMO.scene.paths.length) { const sv = SK.svg(RDEMO.scene, tt, 356); RDEMO.mapSvg.outerHTML = sv; RDEMO.mapSvg = RDEMO.map.firstChild; } RDEMO.raf = requestAnimationFrame(loop); }; RDEMO.raf = requestAnimationFrame(loop); }
+  if (!RDEMO.raf) { const loop = (now) => { if (box.hidden) { RDEMO.raf = 0; return; } const tt = (now - RDEMO.t0) / 1000; const on = box.querySelectorAll('.hq-on').length; RDEMO.holders.forEach((h, i) => { anPut(h, RDEMO.Bs[i], tt, 150, 110); }); if (on !== box.querySelectorAll('.hq-on').length && RDEMO.el) tipPlace(box, RDEMO.el); if (RDEMO.scene && RDEMO.scene.paths.length) { const sv = SK.svg(RDEMO.scene, tt, 356); RDEMO.mapSvg.outerHTML = sv; RDEMO.mapSvg = RDEMO.map.firstChild; } RDEMO.raf = requestAnimationFrame(loop); }; RDEMO.raf = requestAnimationFrame(loop); }
 }
 function rutHide() { const box = document.getElementById('rdemo'); if (box) box.hidden = true; RDEMO.el = null; RDEMO.id = null; }
 document.addEventListener('mouseover', (e) => { const t = e.target.closest && e.target.closest('[data-rut]'); if (t) rutShow(t.dataset.rut, t); else if (RDEMO.el && !e.target.closest('#rdemo')) rutHide(); });
