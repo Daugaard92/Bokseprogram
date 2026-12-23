@@ -1,4 +1,4 @@
-/* ===== Udstyr til 3D-figurerne: håndvægt, kettlebell og sandsæk =====
+/* ===== Udstyr til 3D-figurerne: håndvægt, kettlebell, sandsæk og boksehandsker =====
    Bruges både af den nye figur (hq.js) og af den ældre 3D-figur (fig3d.js), som hver har sin egen udgave af three.js; derfor
    får hver funktion biblioteket med som T. Alt er i meter. Formerne bygges én gang pr. bibliotek og deles mellem kopierne.
    Håndvægten er bygget efter Mathias' billeder (tre gummiskiver, sort greb, orange ringe og stjernemøtrikker), og sækken efter
@@ -87,5 +87,59 @@ const UDSTYR = (() => {
       return [[krop, mat(T, 0x2d3036, 0.5, 0, bump ? { bumpMap: bump, bumpScale: 0.0012 } : {})], [saml(T, strop), mat(T, 0x5f656f, 0.8)], [saml(T, sting), mat(T, 0x37e6ff, 0.6)], [saml(T, kaede), mat(T, 0xaab0b8, 0.32, 0.6)]]; });
     const g = gruppe(T, d); g.children.forEach(o => { o.position.y = -top; }); return g;
   }
-  return { haandvaegt, kettlebell, sandsaek };
+  /* ---------- boksehandske ----------
+     Bygget efter formen på Mathias' handsker: håndryggen er lang og jævn, hovedpartiet krummer ind over fingrene og ender foran håndfladen,
+     tommelfingeren ligger langs siden, og manchetten er smal ved håndleddet med en bred rem om.
+     Ramme: håndleddet i (0, 0, 0), z langs fingrene, y op ad håndryggen, x mod tommelfingeren. Formen er et afstandsfelt (hf), som laves om til flader
+     én gang (hfNet) og spejles til den anden hånd. Spidsen når z = 0,156 (hq.js måler træf i 0,155). */
+  const HRYG = [[-0.03, -0.006, 0.036, 0.047], [0.02, -0.004, 0.04, 0.058], [0.065, -0.004, 0.041, 0.064], [0.1, -0.017, 0.041, 0.065], [0.116, -0.044, 0.04, 0.064], [0.104, -0.07, 0.036, 0.06], [0.078, -0.081, 0.03, 0.054]]; /* z, y, tykkelse, halv bredde */
+  const HTOM = [[0.036, -0.02, -0.004, 0.026], [0.064, -0.027, 0.026, 0.0255], [0.079, -0.036, 0.058, 0.0225], [0.074, -0.046, 0.088, 0.019]]; /* x, y, z, tykkelse */
+  const blid = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k / 4; };
+  const kurve = (K, n) => { const ud = []; for (let i = 0; i < K.length - 1; i++) for (let j = 0; j < n; j++) { const t = j / n, a = K[Math.max(0, i - 1)], b = K[i], c = K[i + 1], d = K[Math.min(K.length - 1, i + 2)];
+      ud.push(b.map((_, m) => 0.5 * (2 * b[m] + (c[m] - a[m]) * t + (2 * a[m] - 5 * b[m] + 4 * c[m] - d[m]) * t * t + (3 * b[m] - a[m] - 3 * c[m] + d[m]) * t * t * t))); } ud.push(K[K.length - 1]); return ud; };
+  const HR = kurve(HRYG, 7), HT = kurve(HTOM, 5), HP = 2.7; /* HP: hvor firkantet tværsnittet er (2 = ellipse) */
+  function hf(x, y, z) {
+    let bc = 1e9, br = 1, bw = 1; for (let i = 0; i < HR.length - 1; i++) { const a = HR[i], b = HR[i + 1], dz = b[0] - a[0], dy = b[1] - a[1], t = Math.min(1, Math.max(0, ((z - a[0]) * dz + (y - a[1]) * dy) / (dz * dz + dy * dy)));
+      const ez = z - a[0] - dz * t, ey = y - a[1] - dy * t, r = a[2] + (b[2] - a[2]) * t, w = a[3] + (b[3] - a[3]) * t, c = (ez * ez + ey * ey) / (r * r); if (c < bc) { bc = c; br = r; bw = w; } }
+    let krop = (Math.pow(Math.pow(bc, HP / 2) + Math.pow(Math.abs(x) / bw, HP), 1 / HP) - 1) * br;
+    const px = x / 0.05, py = (y + 0.034) / 0.034, pz = (z - 0.045) / 0.06, pl = Math.sqrt(px * px + py * py + pz * pz); krop = blid(krop, (pl - 1) * 0.034, 0.012); /* polstringen i håndfladen */
+    let tom = 9; for (let i = 0; i < HT.length - 1; i++) { const a = HT[i], b = HT[i + 1], dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2], t = Math.min(1, Math.max(0, ((x - a[0]) * dx + (y - a[1]) * dy + (z - a[2]) * dz) / (dx * dx + dy * dy + dz * dz)));
+      tom = Math.min(tom, Math.hypot(x - a[0] - dx * t, y - a[1] - dy * t, z - a[2] - dz * t) - a[3] - (b[3] - a[3]) * t); }
+    const kg = Math.min(1, Math.max(0, (0.05 - z) / 0.05)), hand = blid(krop, tom, 0.011 + 0.024 * kg); /* tommelfingeren er syet fast ved roden og fri foran */
+    const u = Math.min(1, Math.max(0, (-0.022 - z) / 0.07)), rm = 0.0445 + 0.0145 * u, man = -blid(rm - Math.hypot(x, (y + 0.007) / 0.9), 0.0395 - Math.abs(z + 0.0545), 0.01);
+    return blid(hand, man, 0.014); }
+  let hnet = null; function hfNet() { if (hnet) return hnet;
+    const h = 0.0045, o = [-0.078, -0.13, -0.12], n = [42, 41, 64], F = new Float32Array(n[0] * n[1] * n[2]), ix = (i, j, k) => i + n[0] * (j + n[1] * k), nr = new Int32Array(F.length).fill(-1), P = [], N = [], I = [];
+    /* i klodser på 5 × 5 × 5: ligger hele klodsen langt fra overfladen, bruges midtens værdi */
+    for (let k = 0; k < n[2]; k += 5) for (let j = 0; j < n[1]; j += 5) for (let i = 0; i < n[0]; i += 5) { const m = hf(o[0] + (i + 2) * h, o[1] + (j + 2) * h, o[2] + (k + 2) * h), fjern = Math.abs(m) > 0.024;
+      for (let c = k; c < Math.min(n[2], k + 5); c++) for (let b = j; b < Math.min(n[1], j + 5); b++) for (let a = i; a < Math.min(n[0], i + 5); a++) F[ix(a, b, c)] = fjern ? m : hf(o[0] + a * h, o[1] + b * h, o[2] + c * h); }
+    const E = [[0, 1], [2, 3], [4, 5], [6, 7], [0, 2], [1, 3], [4, 6], [5, 7], [0, 4], [1, 5], [2, 6], [3, 7]], grad = (x, y, z, e) => { const g = [hf(x + e, y, z) - hf(x - e, y, z), hf(x, y + e, z) - hf(x, y - e, z), hf(x, y, z + e) - hf(x, y, z - e)], l = Math.hypot(...g) || 1; return g.map(q => q / l); };
+    for (let k = 0; k < n[2] - 1; k++) for (let j = 0; j < n[1] - 1; j++) for (let i = 0; i < n[0] - 1; i++) { const f = [], q = [0, 0, 0]; let m = 0; for (let c = 0; c < 8; c++) f.push(F[ix(i + (c & 1), j + (c >> 1 & 1), k + (c >> 2))]);
+      for (const [a, b] of E) if (f[a] < 0 !== f[b] < 0) { const t = f[a] / (f[a] - f[b]); m++; q[0] += (a & 1) + ((b & 1) - (a & 1)) * t; q[1] += (a >> 1 & 1) + ((b >> 1 & 1) - (a >> 1 & 1)) * t; q[2] += (a >> 2) + ((b >> 2) - (a >> 2)) * t; }
+      if (!m) continue; let p = [o[0] + (i + q[0] / m) * h, o[1] + (j + q[1] / m) * h, o[2] + (k + q[2] / m) * h]; for (let r = 0; r < 2; r++) { const g = grad(...p, 0.0008), d = Math.max(-0.002, Math.min(0.002, hf(...p))); p = p.map((v, a) => v - g[a] * d); }
+      nr[ix(i, j, k)] = P.length / 3; P.push(...p); N.push(...grad(...p, 0.004)); }
+    const D = [[1, 0, 0], [0, 1, 0], [0, 0, 1]]; for (let k = 1; k < n[2] - 1; k++) for (let j = 1; j < n[1] - 1; j++) for (let i = 1; i < n[0] - 1; i++) for (let a = 0; a < 3; a++) { const A = F[ix(i, j, k)] < 0, B = F[ix(i + D[a][0], j + D[a][1], k + D[a][2])] < 0; if (A === B) continue;
+      const u = D[(a + 1) % 3], v = D[(a + 2) % 3], c = (s, t) => nr[ix(i - s * u[0] - t * v[0], j - s * u[1] - t * v[1], k - s * u[2] - t * v[2])], q = [c(0, 0), c(1, 0), c(1, 1), c(0, 1)]; if (B) q.reverse(); I.push(q[0], q[1], q[2], q[0], q[2], q[3]); }
+    return (hnet = { P, N, I }); }
+  /* side: 1 = tommelfingeren mod +x, -1 = mod -x */
+  function handske(T, side) {
+    const M = hent(T, 'handskeM', () => { const Ph = T.MeshPhysicalMaterial || T.MeshStandardMaterial, l = (c, r, o) => new Ph({ color: c, roughness: r, metalness: 0, ...o });
+      return { laeder: l(0xc4121b, 0.42, { clearcoat: 0.6, clearcoatRoughness: 0.32 }), rem: l(0xa80d16, 0.55, { clearcoat: 0.3, clearcoatRoughness: 0.45, side: T.DoubleSide }), sting: mat(T, 0xf0dcd4, 0.8), for_: mat(T, 0x1b1113, 0.95), kant: l(0x8f0a12, 0.6, {}) }; });
+    const d = hent(T, 'handske' + side, () => { const id = new T.Matrix4(), q = hfNet(), krop = new T.BufferGeometry(), sp = (a) => a.map((v, i) => i % 3 ? v : v * side);
+      krop.setAttribute('position', new T.Float32BufferAttribute(sp(q.P), 3)); krop.setAttribute('normal', new T.Float32BufferAttribute(sp(q.N), 3)); krop.setIndex(side > 0 ? q.I : q.I.map((v, i) => q.I[i % 3 ? i + (i % 3 === 1 ? 1 : -1) : i]));
+      /* punkt på overfladen: gå fra midten af manchetten ud i retningen (cos a, sin a), til feltet er 0 */
+      const ud = (a, z, y0, ekstra) => { const cx = Math.cos(a), sy = Math.sin(a); let r = 0.01, r1 = 0.075; for (let i = 0; i < 18; i++) { const m = (r + r1) / 2; if (hf(cx * m, y0 + sy * m, z) < 0) r = m; else r1 = m; } return new T.Vector3(side * cx * (r + ekstra), y0 + sy * (r + ekstra), z); };
+      /* bånd om manchetten fra vinkel a0 til a1, z0..z1, løftet fra læderet */
+      const om = (a0, a1, z0, z1, l0, l1, n) => { const P = [], I = [], tv = [[z0, 0], [z0 + 0.0015, 1], [(z0 + z1) / 2, 1.25], [z1 - 0.0015, 1], [z1, 0]], m = tv.length; for (let i = 0; i <= n; i++) { const t = i / n, a = a0 + (a1 - a0) * t, e = l0 + (l1 - l0) * t; for (const [z, k] of tv) { const p = ud(a, z, -0.007, k ? e * k : -0.001); P.push(p.x, p.y, p.z); } }
+        for (let i = 0; i < n; i++) for (let j = 0; j < m - 1; j++) { const a = i * m + j, b = a + 1, c = a + m, e = c + 1; side > 0 ? I.push(a, c, b, b, c, e) : I.push(a, b, c, b, e, c); }
+        const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setIndex(I); g.computeVertexNormals(); return g; };
+      const roer = (pk, r, luk) => new T.TubeGeometry(new T.CatmullRomCurve3(pk, luk), pk.length * 2, r, 6, luk), ring = (z, e, r) => { const pk = []; for (let i = 0; i < 40; i++) pk.push(ud(i * Math.PI / 20, z, -0.007, e)); return roer(pk, r, true); };
+      const rem = saml(T, [[om(-2.5, 3.9, -0.078, -0.036, 0.002, 0.0045, 72), id]]);
+      const sting = []; for (const z of [-0.0745, -0.0395]) for (let i = 0; i < 46; i++) { const a = -2.3 + i * 0.132, p = ud(a, z, -0.007, 0.0046), p2 = ud(a + 0.075, z, -0.007, 0.0046); sting.push([roer([p, p.clone().lerp(p2, 0.5).multiplyScalar(1), p2], 0.0006, false), id]); }
+      /* syningen, hvor håndryggens stykke møder siden: følger ryggen fra håndleddet og ned foran */
+      const soem = []; for (const s of [1, -1]) { const pk = []; for (let i = 6; i < HR.length - 5; i += 2) { const [z, y, r, w] = HR[i], a = HR[i - 1], b = HR[i + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]), nz = -(b[1] - a[1]) / l, ny = (b[0] - a[0]) / l, k = 0.62; let p = [s * w * Math.pow(1 - Math.pow(k, HP), 1 / HP), y + ny * r * k, z + nz * r * k]; pk.push(new T.Vector3(side * p[0], p[1], p[2])); } soem.push([roer(pk, 0.0011, false), id]); }
+      return [[krop, M.laeder], [rem, M.rem], [saml(T, sting), M.sting], [saml(T, [...soem, [ring(-0.0915, 0.0005, 0.0038), id]]), M.kant], [new T.CircleGeometry(0.0535, 32).applyMatrix4(new T.Matrix4().makeTranslation(0, -0.007, -0.0936).multiply(new T.Matrix4().makeScale(1, 0.9, 1)).multiply(new T.Matrix4().makeRotationY(Math.PI))), M.for_]]; });
+    return gruppe(T, d);
+  }
+  return { haandvaegt, kettlebell, sandsaek, handske };
 })();

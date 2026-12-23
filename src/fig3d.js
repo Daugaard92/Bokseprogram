@@ -24,7 +24,7 @@ const FIG3D = (() => {
     const m = (c, rough = 0.75) => new T.MeshStandardMaterial({ color: new T.Color(c), roughness: rough, metalness: 0 });
     MAT = { skin: m('#E8B48E', 0.62), skinD: m('#D49C76', 0.62), shirt: m('#2E57C9', 0.8), shirtP: m('#C8413B', 0.8), shorts: m('#1B1C21', 0.85), stripe: m('#E9E9E9', 0.8),
       sock: m('#F1F1F1', 0.9), shoe: m('#2A3242', 0.55), sole: m('#EDEDED', 0.6), hair: m('#4A2E1C', 0.9), eye: m('#20140E', 0.5),
-      prop: m('#3B4252', 0.45), steel: m('#9AA3B2', 0.35), ball: m('#E8743B', 0.7), glove: m('#E23B4E', 0.55), pad: m('#F2C94C', 0.7), trx: m('#E8B400', 0.6),
+      prop: m('#3B4252', 0.45), steel: m('#9AA3B2', 0.35), ball: m('#E8743B', 0.7), pad: m('#F2C94C', 0.7), trx: m('#E8B400', 0.6),
       stool: m('#2E3444', 0.7), wall: m('#8E98AC', 0.9), bag: m('#B23A3A', 0.7), cone: m('#F2A93B', 0.6), slide: m('#C9D1E0', 0.5) };
   }
   const G = {};
@@ -72,7 +72,7 @@ const FIG3D = (() => {
     const z = new T.Vector3().crossVectors(x, y); M4.makeBasis(x, y, z); o.quaternion.setFromRotationMatrix(M4); o.position.copy(A); o.scale.set(sx, L, sz); o.visible = true;
   }
   const at3 = (o, p, r, sy) => { o.position.copy(v(p)); o.scale.set(r, sy || r, r); o.quaternion.identity(); o.visible = true; };
-  function pose(man, J) {
+  function pose(man, J, prop) {
     const P = man.userData.P, right = v(J.shR).sub(v(J.shL)).normalize(), fw = v(J.fwd);
     const lerp = (a, b, k) => ({ x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k, z: a.z + (b.z - a.z) * k });
     [['R', J.hipR, J.kneeR, J.ankR, J.toeR, J.heelR, J.shR, J.elbR, J.handR, J.fingR], ['L', J.hipL, J.kneeL, J.ankL, J.toeL, J.heelL, J.shL, J.elbL, J.handL, J.fingL]].forEach(([k, hip, knee, ank, toe, heel, sh, elb, hand, fing]) => {
@@ -80,7 +80,7 @@ const FIG3D = (() => {
       at3(P['kn' + k], knee, 0.051); at3(P['as' + k], ank, 0.036);
       along(P['up' + k], sh, elb, J.fwd); along(P['sl' + k], sh, elb, J.fwd); along(P['fo' + k], elb, hand, J.fwd); at3(P['el' + k], elb, 0.04);
       /* hånd: en fladtrykt kugle fra håndled mod fingrene */
-      along(P['ha' + k], lerp(hand, fing, -0.15), fing, J.right);
+      along(P['ha' + k], lerp(hand, fing, -0.15), fing, J.right); if ([].concat(prop || []).includes('gloves')) P['ha' + k].visible = false; /* hånden er inde i handsken */
       /* sko: en halvkugle strakt fra hæl til tå med hvid sål */
       const td = v(toe).sub(v(heel)), fl = td.length(), mid = v(heel).add(td.clone().multiplyScalar(0.5));
       const up = v(knee).sub(v(ank)).projectOnPlane(td.clone().normalize()).normalize(); if (up.lengthSq() < 0.5) up.set(0, 1, 0);
@@ -128,7 +128,10 @@ const FIG3D = (() => {
     if (p.includes('kbr')) kb(J.handR, across(J.handR, J.elbR), v(J.handR).sub(v(J.elbR)), v(J.shR || J.shoulderR).sub(v(J.shL || J.shoulderL)).normalize());
     if (p.includes('bar')) { const d = v(J.handR).sub(v(J.handL)).normalize().multiplyScalar(0.45); cyl(v(J.handL).sub(d), v(J.handR).add(d), 0.016, MAT.steel); }
     if (p.includes('ball')) sph(mid(J.handR, J.handL), 0.12, MAT.ball); if (p.includes('ballfeet')) sph(mid(J.ankR, J.ankL), 0.12, MAT.ball); if (p.includes('ballknees')) sph(mid(J.kneeR, J.kneeL), 0.12, MAT.ball);
-    if (p.includes('gloves')) [[J.handR, J.elbR], [J.handL, J.elbL]].forEach(([h, e]) => sph(v(h).add(v(h).sub(v(e)).normalize().multiplyScalar(0.04)), 0.07, MAT.glove));
+    /* boksehandsker: håndryggen opad, når armen er vandret, og udad, når underarmen står lodret (garden); tommelfingeren følger med indad */
+    if (p.includes('gloves')) { const R = v(J.shR).sub(v(J.shL)).normalize(), op = new T.Vector3(0, 1, 0), hs = op.clone().cross(v(J.fwd)).dot(R) > 0 ? -1 : 1; /* er "r"-siden personens venstre eller højre hånd? */
+      [[J.handR, J.elbR, 1], [J.handL, J.elbL, -1]].forEach(([h, e, s]) => { const z = v(h).sub(v(e)).normalize(), k = Math.min(1, Math.max(0, (Math.abs(z.y) - 0.3) / 0.5)), y = op.clone().multiplyScalar(1 - k).addScaledVector(R, s * k).projectOnPlane(z).normalize(), x = new T.Vector3().crossVectors(y, z);
+        ting(UDSTYR.handske(T, s * hs), v(h).addScaledVector(z, -0.045), new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(x, y, z))); }); }
     if (p.includes('plet')) [[J.handR, J.elbR], [J.handL, J.elbL]].forEach(([h, e]) => { const d = v(h).sub(v(e)).normalize(), o = mesh(new T.CylinderGeometry(0.1, 0.1, 0.05, 18), MAT.pad); o.position.copy(v(h).add(d.clone().multiplyScalar(0.05))); o.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), d); });
     if (p.includes('slide')) [J.ankR, J.ankL].forEach(a => { const o = mesh(new T.CylinderGeometry(0.09, 0.09, 0.01, 18), MAT.slide, false); o.position.set(a.x, 0.005, a.z); });
     if (p.includes('slidehands')) [J.handR, J.handL].forEach(a => { const o = mesh(new T.CylinderGeometry(0.09, 0.09, 0.01, 18), MAT.slide, false); o.position.set(a.x, 0.005, a.z); });
@@ -189,8 +192,8 @@ const FIG3D = (() => {
     const RW = S.R.domElement.width, RH = S.R.domElement.height; S.R.setViewport(0, RH - H, W, H); S.R.setScissor(0, RH - H, W, H); S.R.setScissorTest(true);
     /* posér personerne */
     const tl = ((time % B.tot) + B.tot) % B.tot; B.st3 = B.st3 || {}; B.pst3 = B.pst3 || {};
-    const J = AN3.solve(AN3.at(B.seq, time, B.lift), B.st3, tl, B.scene); pose(S.men[0], J); S.men[0].visible = true;
-    if (B.partner) { const JP = AN3.solve(AN3.at(B.partner.seq, time, B.partner.lift), B.pst3, ((time % B.partner.tot) + B.partner.tot) % B.partner.tot, B.scene); pose(S.men[1], JP); S.men[1].visible = true; } else S.men[1].visible = false;
+    const J = AN3.solve(AN3.at(B.seq, time, B.lift), B.st3, tl, B.scene); pose(S.men[0], J, B.p); S.men[0].visible = true;
+    if (B.partner) { const JP = AN3.solve(AN3.at(B.partner.seq, time, B.partner.lift), B.pst3, ((time % B.partner.tot) + B.partner.tot) % B.partner.tot, B.scene); pose(S.men[1], JP, B.partner.p); S.men[1].visible = true; } else S.men[1].visible = false;
     S.list.forEach(o => { S.props.remove(o); if (o.geometry) o.geometry.dispose(); }); S.list = []; propsFor(B, J, S.list, S.props);
     if (B.partner) { const JP = AN3.solve(AN3.at(B.partner.seq, time, B.partner.lift), {}, 0, B.scene); propsFor({ p: B.partner.p, scene: [] }, JP, S.list, S.props); }
     /* kamera og ramme med samme forhold som tegnefladen */

@@ -783,28 +783,11 @@ const HQ = (() => {
       const dist = (a, b) => bindPos[a].distanceTo(bindPos[b]);
       const D = { thigh: dist('LeftUpLeg', 'LeftLeg'), hipY: bindPos.Hips.y, leg: dist('LeftUpLeg', 'LeftLeg') + dist('LeftLeg', 'LeftFoot'), upper: dist('LeftArm', 'LeftForeArm'), fore: dist('LeftForeArm', 'LeftHand'), arm: dist('LeftArm', 'LeftForeArm') + dist('LeftForeArm', 'LeftHand'),
         ball: dist('LeftFoot', 'LeftToeBase'), hipToArmY: bindPos.LeftArm.y - bindPos.Hips.y, hipToArmZ: bindPos.LeftArm.z - bindPos.Hips.z, hipToLegY: bindPos.Hips.y - bindPos.LeftUpLeg.y, armX: bindPos.LeftArm.x, ankY: bindPos.LeftFoot.y };
-      /* boksehandsker til slag-øvelserne: polstret hovedparti, der krummer ind over de knyttede fingre, tommelfinger syet på siden, manchet med velcrorem
-         og neongrønne kanter. Bygget i meter i en ramme ved håndleddet: Z langs fingrene, Y op ad håndryggen, X på tværs (tommelfingeren ud til sin side). */
-      const leather = new THREE.MeshPhysicalMaterial({ color: 0xc0141c, roughness: 0.45, metalness: 0, clearcoat: 0.75, clearcoatRoughness: 0.3 }),
-        strapM = new THREE.MeshPhysicalMaterial({ color: 0x15161a, roughness: 0.7, clearcoat: 0.2 }), neon = new THREE.MeshStandardMaterial({ color: 0xc8ff00, roughness: 0.4, emissive: 0x1d2600 }),
-        whiteM = new THREE.MeshStandardMaterial({ color: 0xf2efe9, roughness: 0.55 });
-      const gloveGeo = (() => { const g = new THREE.SphereGeometry(1, 48, 32), P = g.attributes.position, v = new THREE.Vector3();
-        for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i); const x = v.x, y = v.y, z = v.z, f = Math.max(0, z);
-          const X = x * 0.062 * (1 + 0.05 * z), Y = (y > 0 ? y * (0.064 + 0.01 * (1 - z * z)) : y * 0.066) - 0.022 - 0.016 * f * f * f, Z = 0.064 + z * (z > 0 ? 0.09 : 0.08) - 0.014 * f * f * Math.max(0, -y);
-          P.setXYZ(i, X, Y, Z); } g.computeVertexNormals(); return g; })();
-      const tube = (r0, r1, z0, z1, m) => { const c = new THREE.Mesh(new THREE.CylinderGeometry(r1, r0, z1 - z0, 40, 1, true), m); c.rotation.x = Math.PI / 2; c.position.z = (z0 + z1) / 2; c.scale.set(1, 1, 0.9); return c; };
+      /* boksehandsker til slag-øvelserne (UDSTYR.handske) i en ramme ved håndleddet: Z langs fingrene, Y op ad håndryggen, X på tværs, tommelfingeren ud til sin side */
       const gloves = []; for (const S of ['Left', 'Right']) { const h = Bn[S + 'Hand'], ws = h.getWorldScale(new THREE.Vector3()).x, qi = bindQ[S + 'Hand'].clone().invert();
         const fz = Bn[S + 'HandMiddle1'].position.clone().normalize(), up = new THREE.Vector3(0, 1, 0).applyQuaternion(qi), th = new THREE.Vector3(0, 0, 1).applyQuaternion(qi);
         up.sub(fz.clone().multiplyScalar(up.dot(fz))).normalize(); const xa = new THREE.Vector3().crossVectors(up, fz), ts = th.dot(xa) > 0 ? 1 : -1;
-        const g = new THREE.Group(), add = (m) => { m.castShadow = true; g.add(m); return m; };
-        add(new THREE.Mesh(gloveGeo, leather));
-        const thumb = add(new THREE.Mesh(new THREE.CapsuleGeometry(0.021, 0.05, 8, 20), leather)); thumb.position.set(ts * 0.06, -0.035, 0.07); thumb.rotation.set(Math.PI / 2 - 0.3, 0, -ts * 0.18);
-        const tb = add(new THREE.Mesh(new THREE.SphereGeometry(0.024, 20, 14), leather)); tb.position.set(ts * 0.052, -0.03, 0.03); /* tommelfingerens rod, syet fast i siden */
-        const cuff = add(tube(0.047, 0.058, -0.11, 0.03, leather)); cuff.position.y = -0.008; /* manchet, går ind i hovedpartiet */
-        add(tube(0.0505, 0.0515, -0.085, -0.03, strapM)); /* velcroremmen */
-        for (const z of [-0.085, -0.03]) { const r = add(new THREE.Mesh(new THREE.TorusGeometry(0.0512, 0.0028, 8, 48), neon)); r.position.z = z; r.scale.set(1, 0.9, 1); }
-        const logo = add(new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.004, 0.034), neon)); logo.position.set(0, 0.047, -0.058);
-        const cuffEnd = add(new THREE.Mesh(new THREE.TorusGeometry(0.047, 0.004, 8, 48), whiteM)); cuffEnd.position.z = -0.11; cuffEnd.scale.set(1, 0.9, 1); /* hvid kant ved åbningen */
+        const g = UDSTYR.handske(THREE, ts);
         g.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(xa, up, fz)); g.scale.setScalar(1 / ws);
         g.visible = false; g.userData.S = S; h.add(g); gloves.push(g); }
       /* håndvægte: håndtaget ligger på tværs i den lukkede hånd (i T-stillingen vender håndfladen ned og håndtaget langs z); vises med db: 'r' | 'l' | 'b' */
@@ -898,7 +881,7 @@ const HQ = (() => {
       const el = (n, off, half) => { const X1 = ax(n, new V3(1, 0, 0)), Y1 = ax(n, new V3(0, 1, 0)), Z1 = ax(n, new V3(0, 0, 1)); return { c: wp(n).addScaledVector(Y1, off[1]).addScaledVector(Z1, off[2]), a: [X1, Y1, Z1], half }; };
       const E = [el('Head', [0, 0.092, 0.02], [0.09, 0.14, 0.12]), el('Spine1', [0, 0.05, 0], [0.15, 0.22, 0.145])];
       const TH = B.ball || B.bar || B.dbSide ? [] : ['Left', 'Right'].map(q => [wp(q + 'UpLeg'), wp(q + 'Leg'), q === 'Left' ? 1 : -1]); /* lårene: kapsler fra hofte til knæ */
-      const pts = B.gloves ? [[0.6, 0, 0.035], [1, 0, 0.04], [1, 0.09, 0.06]] : [[0.5, 0, 0.035], [0.75, 0, 0.03], [1, 0, 0.022], [1, 0.08, 0.014], [1, B.fist || B.db ? 0.1 : 0.16, 0.008]];
+      const pts = B.gloves ? [[0.6, 0, 0.035], [1, 0, 0.052], [1, 0.08, 0.104]] : [[0.5, 0, 0.035], [0.75, 0, 0.03], [1, 0, 0.022], [1, 0.08, 0.014], [1, B.fist || B.db ? 0.1 : 0.16, 0.008]];
       const elbow = () => { const d = hand.clone().sub(sh), q = Math.min(Math.max(d.length(), Math.abs(L1 - L2) + 1e-3), L1 + L2 - 1e-4); d.normalize(); const a = (L1 * L1 - L2 * L2 + q * q) / (2 * q), rr = Math.sqrt(Math.max(0, L1 * L1 - a * a)), u = out.clone().addScaledVector(d, -out.dot(d)); if (u.length() < 1e-4) u.set(sg, 0, 0).addScaledVector(d, -sg * d.x); u.normalize(); return { d, rr, u, c: sh.clone().addScaledVector(d, a), h: sh.clone().addScaledVector(d, q) }; };
       if (!onF && B.free !== false) for (let it = 0; it < 8; it++) { const e = elbow(), eb = e.c.clone().addScaledVector(e.u, e.rr), fd = e.h.clone().sub(eb), fl = fd.length(); fd.normalize(); const pu = new V3(), po = new V3();
         for (const k of E) for (const [u, x, rad] of pts) { const q = eb.clone().addScaledVector(fd, fl * u + x).sub(k.c), w = k.a.map((a, i) => q.dot(a) / (k.half[i] + rad)), len = Math.hypot(...w); if (len < 1) { q.multiplyScalar(1 / Math.max(len, 0.25) - 1); if (q.length() * u > pu.length()) pu.copy(q).multiplyScalar(u); if (q.length() * (1 - u) > po.length()) po.copy(q).multiplyScalar(1 - u); } }
@@ -1206,7 +1189,7 @@ const HQ = (() => {
     if (!BC[name]) { const b = AN3.build({ s: sp.s }); Object.assign(b, { pivot: sp.pivot, armPole: sp.armPole, legPole: sp.legPole, flat: sp.flat, raw: sp.s, twist: sp.twist || 0, goblet: sp.goblet, handOn: sp.handOn || 0, fing: sp.fing, handYaw: sp.handYaw, tip: sp.tip, toes: sp.toes, ballFly: sp.ballFly, kneel: sp.kneel, point: sp.point, swing: sp.swing, arc: sp.arc, kneelH: sp.kneelH, rope: sp.rope, bar: sp.bar, ball: sp.ball, gloves: sp.gloves, db: sp.db, dbSide: sp.dbSide, fist: sp.fist, free: sp.free }); BC[name] = b; }
     B = BC[name]; mqApply(name); R.gloves.forEach(g => { g.visible = !!sp.gloves; }); R.dbs.Left.visible = /[rb]/.test(sp.db || ''); R.dbs.Right.visible = /[lb]/.test(sp.db || '');
     for (const S of ['Left', 'Right']) { const gr = R.dbs[S].visible || !!sp.gloves || !!sp.bar || !!sp.rope, on = gr ? 1 : (sp.fist || (sp.goblet === true ? 0.9 : 0)); for (const [b, q, q2] of R.fist[S]) b.quaternion.copy(R.bindL[b.name.replace(/^mixamorig:?/, '')]).slerp(gr ? q : q2, on); } /* fist: løst knyttede hænder (0–1), fx i løb */
-    for (const S of ['Left', 'Right']) for (const f of ['Index', 'Middle', 'Ring', 'Pinky', 'Thumb']) R.Bn[S + 'Hand' + f + '1'].scale.setScalar(sp.gloves ? 0.7 : 1); /* fingrene stikker ellers ud gennem handsken */
+    for (const S of ['Left', 'Right']) for (const f of ['Index', 'Middle', 'Ring', 'Pinky', 'Thumb']) R.Bn[S + 'Hand' + f + '1'].scale.setScalar(sp.gloves ? (f === 'Thumb' ? 0.45 : 0.7) : 1); /* fingrene stikker ellers ud gennem handsken */
     R.thumb = {}; for (const S of ['Left', 'Right']) R.thumb[S] = R.Bn[S + 'HandThumb1'].quaternion.clone();
     R.mat.position.z = sp.mat != null ? sp.mat : -0.45; R.mat.position.x = sp.matX || 0; R.mat.rotation.z = sp.matRot ? Math.PI / 2 : 0;
     if (!PC[name] && sp.scene && sp.scene.length) {
