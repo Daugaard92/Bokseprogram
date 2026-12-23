@@ -104,7 +104,7 @@ Der er ingen testsuite. Jeg testede sådan:
 
 ## Seneste ændringer (23. december 2026, nat: den nye figur på alle 808 øvelser)
 
-- Mathias bad om animationer til "de resterende øvelser som mangler". De sidste 645 har nu den nye figur med muskler og forklaring, så alle 808 i biblioteket er dækket. Arbejdet ligger på grenen `alle-oevelser` og i testudgaven; **det er ikke på `main`, før Mathias siger til.**
+- Mathias bad om animationer til "de resterende øvelser som mangler". De sidste 645 har nu den nye figur med muskler og forklaring, så alle 808 i biblioteket er dækket. **Lagt online på `main`** efter Mathias' ønske ("Læg øvelserne online").
 - De 163 håndlavede i `exercises(D)` er uændrede (målt led for led mod `main`). De nye står i `HQNYE` (hq-data.js) og regnes om fra `ANIM3D` af `hqOverfoer`. Alle er set på ark og sammenholdt med beskrivelsen; ca. 330 fik særlige rettelser.
 - **Felter i `HQNYE[navn]`:** `an` (ny beskrivelse i stedet for `ANIM3D`), `ak` (rettelser til beskrivelsen pr. nøglestilling), `ks` (rettelser til den færdige stilling; nøgle `'1,3'` eller `'*'`), `s` (færdige stillinger), `dur` (sekunder pr. nøgle), `st` (`'a'` strakte arme, `'b'` strakte ben, `'g'` garde, `'h'` L-hold), `kam` (kamera), `felt` (lægges oven på øvelsen), `partner`.
 - **Nyt i `poseAt`:** `nr: [til siden, hagen ind]` (nakken), `tk` (tæerne op/ned), `kn` (hænderne knyttes 0–1), `ar/al` (anklen); `naer: true` på en øvelse = nærbillede, kameraet flyttes ikke. Hænderne slipper bolden, mens den flyver.
