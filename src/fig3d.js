@@ -114,13 +114,18 @@ const FIG3D = (() => {
     const mid = (a, b) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, z: (a.z + b.z) / 2 });
     const cyl = (a, b, r, mat) => { const o = mesh(new T.CylinderGeometry(r, r, 1, 10).translate(0, 0.5, 0), mat); along(o, a, b); };
     const sph = (c, r, mat) => { const o = mesh(new T.SphereGeometry(r, 16, 12), mat); o.position.copy(v(c)); };
-    const dumb = (c, dir) => { const d = v(dir).normalize().multiplyScalar(0.1), a = v(c).sub(d), b = v(c).add(d); cyl(a, b, 0.014, MAT.steel); [a, b].forEach(e => { const o = mesh(new T.CylinderGeometry(0.045, 0.045, 0.04, 14), MAT.prop); o.position.copy(e); o.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), d.clone().normalize()); }); };
+    const ting = (o, c, q) => { o.position.copy(v(c)); o.quaternion.copy(q); grp.add(o); list.push(o); return o; }; /* delt udstyr (udstyr.js): formerne genbruges og ryddes ikke op */
+    const dumb = (c, dir) => ting(UDSTYR.haandvaegt(T), c, new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), v(dir).normalize()));
     const across = (hand, elb) => v(hand).sub(v(elb)).cross(new T.Vector3(0, 1, 0)).normalize();
     if (p.includes('db') || p.includes('dbr')) dumb(J.handR, across(J.handR, J.elbR)); if (p.includes('db') || p.includes('dbl')) dumb(J.handL, across(J.handL, J.elbL));
     if (p.includes('db1')) dumb(mid(J.handR, J.handL), v(J.handR).sub(v(J.handL)));
     if (p.includes('dbshins')) dumb(mid(J.ankR, J.ankL), v(J.ankR).sub(v(J.ankL)));
-    const kb = (c) => { sph({ x: c.x, y: c.y - 0.1, z: c.z }, 0.085, MAT.prop); const t = mesh(new T.TorusGeometry(0.045, 0.011, 8, 16, Math.PI), MAT.prop); t.position.set(c.x, c.y - 0.04, c.z); };
-    if (p.includes('kb')) kb(mid(J.handR, J.handL)); if (p.includes('kbr')) kb(J.handR);
+    /* kettlebell: håndtaget på tværs i hånden; kuglen hænger lige ned, men følger underarmene, når armene svinger ud */
+    const kb = (c, side, fore, ud) => { const f = v(fore).normalize(), w = Math.min(1, Math.max(0, (0.35 - f.y) / 0.35)), dn = new T.Vector3(0, -1, 0).lerp(f, w * 0.85); if (ud && f.y > 0.35) dn.addScaledVector(ud, 0.75 * Math.min(1, (f.y - 0.35) / 0.35)); dn.normalize(); /* armen oppe: kuglen hviler på ydersiden af underarmen */
+      const x = v(side).projectOnPlane(dn).normalize(), y = dn.clone().negate(), z = new T.Vector3().crossVectors(x, y);
+      ting(UDSTYR.kettlebell(T), c, new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(x, y, z))); };
+    if (p.includes('kb')) kb(mid(J.handR, J.handL), v(J.handR).sub(v(J.handL)), v(J.handR).sub(v(J.elbR)).normalize().add(v(J.handL).sub(v(J.elbL)).normalize()));
+    if (p.includes('kbr')) kb(J.handR, across(J.handR, J.elbR), v(J.handR).sub(v(J.elbR)), v(J.shR || J.shoulderR).sub(v(J.shL || J.shoulderL)).normalize());
     if (p.includes('bar')) { const d = v(J.handR).sub(v(J.handL)).normalize().multiplyScalar(0.45); cyl(v(J.handL).sub(d), v(J.handR).add(d), 0.016, MAT.steel); }
     if (p.includes('ball')) sph(mid(J.handR, J.handL), 0.12, MAT.ball); if (p.includes('ballfeet')) sph(mid(J.ankR, J.ankL), 0.12, MAT.ball); if (p.includes('ballknees')) sph(mid(J.kneeR, J.kneeL), 0.12, MAT.ball);
     if (p.includes('gloves')) [[J.handR, J.elbR], [J.handL, J.elbL]].forEach(([h, e]) => sph(v(h).add(v(h).sub(v(e)).normalize().multiplyScalar(0.04)), 0.07, MAT.glove));
@@ -138,7 +143,7 @@ const FIG3D = (() => {
       if (o.t === 'wall') { const w = mesh(new T.BoxGeometry(0.06, 1.95, 1.6), MAT.wall, false); w.position.set(x + Math.sign(x || 1) * 0.03, 0.975, 0); w.receiveShadow = true; }
       if (o.t === 'cone') { const c = mesh(new T.ConeGeometry(0.08, 0.24, 16), MAT.cone); c.position.set(x, 0.12, z); }
       if (o.t === 'ball') sph({ x, y: 0.12, z }, 0.12, MAT.ball);
-      if (o.t === 'bag') { const c = mesh(new T.CylinderGeometry(0.17, 0.17, 0.95, 18), MAT.bag); c.position.set(x, 0.975, z); cyl({ x, y: 1.45, z }, { x, y: 2.1, z }, 0.008, MAT.prop); }
+      if (o.t === 'bag') ting(UDSTYR.sandsaek(T, { y0: 0.6, y1: 1.6, r: 0.17, top: 2.25 }), { x, y: 2.25, z }, new T.Quaternion());
       if (o.t === 'barfloor') cyl({ x, y: 0.02, z: z - 0.55 }, { x, y: 0.02, z: z + 0.55 }, 0.016, MAT.steel);
     });
   }
@@ -186,7 +191,7 @@ const FIG3D = (() => {
     const tl = ((time % B.tot) + B.tot) % B.tot; B.st3 = B.st3 || {}; B.pst3 = B.pst3 || {};
     const J = AN3.solve(AN3.at(B.seq, time, B.lift), B.st3, tl, B.scene); pose(S.men[0], J); S.men[0].visible = true;
     if (B.partner) { const JP = AN3.solve(AN3.at(B.partner.seq, time, B.partner.lift), B.pst3, ((time % B.partner.tot) + B.partner.tot) % B.partner.tot, B.scene); pose(S.men[1], JP); S.men[1].visible = true; } else S.men[1].visible = false;
-    S.list.forEach(o => { S.props.remove(o); o.geometry.dispose(); }); S.list = []; propsFor(B, J, S.list, S.props);
+    S.list.forEach(o => { S.props.remove(o); if (o.geometry) o.geometry.dispose(); }); S.list = []; propsFor(B, J, S.list, S.props);
     if (B.partner) { const JP = AN3.solve(AN3.at(B.partner.seq, time, B.partner.lift), {}, 0, B.scene); propsFor({ p: B.partner.p, scene: [] }, JP, S.list, S.props); }
     /* kamera og ramme med samme forhold som tegnefladen */
     const F = frame(B), cx = (F.x0 + F.x1) / 2, cy = (F.y0 + F.y1) / 2; let hw = (F.x1 - F.x0) / 2, hh = (F.y1 - F.y0) / 2; const asp = w / h; if (hw / hh > asp) hh = hw / asp; else hw = hh * asp;

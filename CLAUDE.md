@@ -28,6 +28,8 @@ Appen leveres som én fil: `Bokseprogram.html` (ca. 830 KB, heraf ca. 600 KB øv
 | `src/fig3d.js` | 3D-figuren med three.js (prøve), `FIG3D` og `anPut` |
 | `src/hq.js` | Figur i høj kvalitet (prøve): rigget model, dialogen `#hq`, de håndlavede øvelser `exercises(D)` |
 | `src/muskler.js` | `MUS` (17 muskelgrupper), `MUSKLER` (muskler pr. øvelse, alle 163), `musForklaring` (forklaringen til det røde) |
+| `src/udstyr.js` | Håndvægt, kettlebell og sandsæk i 3D (`UDSTYR`), fælles for den nye og den gamle 3D-figur |
+| `src/udstyr-data.js` | Kettlebellens pakkede form og overflade (plaggy, CC0) |
 | `src/xbot-glb.js` | `XBOT_B64`: Mixamos X Bot som glb i base64 (Mathias hentede den med sin egen konto) |
 | `src/salkort.js` | Salkort: plantegning af salen i rutinernes hover-vindue (`SK`) |
 | `src/anim.js` | Animationer af øvelser (streg-figurer, `MOVES`) og hover-vinduerne |
@@ -97,6 +99,16 @@ Der er ingen testsuite. Jeg testede sådan:
 - Scripts til Playwright-testene ligger i scratchpad (`pw4`–`pw14`); de kører mod `file://` og fejler, hvis `data-kat`-knapperne ikke findes (typisk en JS-fejl ved indlæsning, så tjek `pageerror`).
 - Synkroniseringen til Claude-kontoen er ikke testet uden for artifacten.
 - Testudgaven (https://claude.ai/artifact/EB5e6VrckgCuPMJNMSu4fx) er fra version 16 udgivet med `capabilities: { db: {}, user: {} }`, så synkroniseringen virker der. Opdateres den originale artifact, skal den have de samme capabilities. Dokumentet ligger under `data/users/<id>/` og kan ikke læses af andre, heller ikke af Claude.
+
+## Seneste ændringer (23. december 2026, sen nat: nyt udstyr, daniartists figur online)
+
+- **Lagt online på `main`** efter Mathias' ønske ("Læg online men inden du gør det, kan du så ikke erstatte håndvægte, kettlebells og sandsække med disse?").
+- Alt udstyret bygges i `src/udstyr.js` (`UDSTYR.haandvaegt/kettlebell/sandsaek(T, …)`, geometri og materialer gemmes pr. three.js-udgave). Kettlebellen er Mathias' fil (plaggy, plaggy.net, CC0). Håndvægten er bygget efter hans billeder (`Renders.rar` havde ingen model). Sandsækken er bygget efter hans `punchbag_sp`-fil: filens ophav og licens er ukendt, så selve modellen ligger ikke i repoet.
+- Kettlebells findes kun på den gamle 3D-figur (`fig3d.js`), da ingen af de 163 øvelser i `HQ.NAMES` bruger dem. Over hovedet hviler kuglen på ydersiden af underarmen.
+- `poseAt` måler skiverne mod lår og skinneben (`BEN`, `dbO`) og flytter hånden fri. `dbSide: true` på en øvelse = kun ud til siden (udfald, hvor låret ellers passerer hånden og giver et hak). Udfald med bicepscurl har mellemstillingen `lunCm`, og planke-roning har grebet i 15 cm højde (`RRy`), så skiverne står på gulvet.
+- Handskerne er ikke skiftet: Mathias uploadede et par (`BoxingGloves.fbx`, lav detaljegrad, ukendt licens), men nævnte dem ikke i sin besked.
+- Kendte rester: skiverne rører skinneben, skulder eller nakke et par cm i dødløft, halo og russian twists.
+- Værktøj (scratchpad): `dbt.js 0–3` (håndvægte mod gulv og hud), `dbf.js navn fra til` (håndvægtens bane pr. billede).
 
 ## Seneste ændringer (23. december 2026, nat: daniartists figur på alle 163)
 
