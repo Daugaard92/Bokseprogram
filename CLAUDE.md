@@ -98,13 +98,23 @@ Der er ingen testsuite. Jeg testede sådan:
 - Synkroniseringen til Claude-kontoen er ikke testet uden for artifacten.
 - Testudgaven (https://claude.ai/artifact/EB5e6VrckgCuPMJNMSu4fx) er fra version 16 udgivet med `capabilities: { db: {}, user: {} }`, så synkroniseringen virker der. Opdateres den originale artifact, skal den have de samme capabilities. Dokumentet ligger under `data/users/<id>/` og kan ikke læses af andre, heller ikke af Claude.
 
+## Seneste ændringer (23. december 2026, nat: daniartists figur på alle 163)
+
+- **Figuren er nu "Realistic Male Full Body" af daniartist** (CGTrader 3311273). Modellen var mærket "PERSONAL USE", men Mathias spurgte kunstneren i CGTraders chat og fik ja 23. december 2026: "You're welcome to use the model freely wherever and however you like, including in your app. No permission or credit required, although credit is always appreciated." Mathias bør gemme et skærmbillede af svaret. Krediteringen i 3D-dialogen er skiftet fra Mandrake til daniartist.
+- Læg stadig aldrig de oprindelige filer (OBJ/STL/ZTL) i repoet, og skub ikke de gamle grene `ny-figur-2`, `ny-figur-cgtrader`, `ny-figur-3` og `ny-figur-4`.
+- Arbejdet er lavet på grenen `figur-daniartist` ud fra `main`. Mandrake-figuren ligger i commit `6a5b60a`, hvis der skal rulles tilbage.
+- Kroppen bygges af scratchpad `da/r/rig.py 92000` (`mb/r/rig.py` plus vægtene om bækken, balle, lænd og bagskulder fra `ny4`).
+- `MFORM` er tegnet om efter den bredere krop, og hudens retning glattes 45 gange (før 10), så kanterne er rene på den detaljerede hud. Mål: scratchpad `da/dump.js` og `da/kort.py`.
+- Halo med håndvægt: vægten går lavere bag nakken, og hovedet bøjes let, så underarmen ikke går ind i kæben.
+- Alle 163 øvelser er set på ark. Kendte rester: ryg og balder 2–6 cm ned i måtten liggende, let berøring mellem hænder og lår i løb og mellem underarm og krop i sidesquat og sideudfald, og i halo er hænderne ikke helt lukket om vægten, set bagfra.
+
 ## Seneste ændringer (23. december 2026, aften: Mandrake-figuren på alle 163, muskelforklaring)
 
 - Mathias godkendte Mandrake-figuren med shorts ("Ja, vi kører med den") og bad om en tydelig forklaring af det røde. **Godkendt og lagt online på `main` 23. december 2026** ("Læg figuren online"), samlet i én commit. Skub ikke grenene `ny-figur-3` og `ny-figur-4`: deres historik rummer den fravalgte figur.
 - **Musklerne står i `src/muskler.js`:** `MUSKLER[navn] = [hovedmuskler, hjælpemuskler, 's' ved udstræk]`, skrevet for hver øvelse (den gamle regel ud fra ord i navnet er væk). Nye øvelser i `HQ.NAMES` skal have en linje her (tjek: scratchpad `mustjek.js`).
 - **Omridsene står i `MFORM` i hq.js** (T-stilling, meter, forside/bagside). `mqSetup` giver hver hudprik en vægt, og kanten findes pr. pixel. Hudens retning glattes over naboerne. Kort over alle grupper: scratchpad `mkort.js ud.png`. Hovedmuskler er klart røde, hjælpemuskler lyserøde. Farverne i CSS (`.mus-1`, `.mus-2`) skal ligne dem på figuren.
 - Forklaringen (`.mus`) vises i 3D-dialogen, hover over en øvelse, rutinernes hover (kort udgave) og timeren (`#t-mus`), kun sammen med den nye figur (klassen `hq-on` fra `anPut`). Muskelstilen er altid slået til; afkrydsningen "Ny stil med muskler" og `bx.hqglow` er væk.
-- Krediteringen (Mandrake, CC BY 4.0, ændret) står nederst i 3D-dialogen. Den skal blive der.
+- Krediteringen står nederst i 3D-dialogen (nu daniartist, se ovenfor).
 - Rettet undervejs: vinduesviskere (lårene gik ind i hinanden), dips (strakte arme øverst, kamera fra siden, så triceps ses).
 - Kendt rest: balders kant er let takket i "knæ til brystet liggende", hvor huden strækkes meget.
 
