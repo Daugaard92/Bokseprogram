@@ -749,18 +749,33 @@ document.addEventListener('pointerdown', (e) => {
 }, { passive: true });
 
 /* ---------- partikler bagerst ---------- */
-/* Tre lag på ét canvas: 1) lysprikker i grøn og cyan, der svæver opad i forskellige tempi og forbindes med linjer, når de er tæt på,
-   2) store slørede lyskugler (bokeh), der driver langsomt skråt hen over, 3) kameraglimt som i en hal: korte lysblink, der dukker op tilfældige steder og dør ud.
-   Tegnes med ca. 30 billeder i sekundet og holder pause, når fanen er skjult. Slået fra ved reduceret bevægelse. */
+/* To canvas: #bgglow er tre store, bløde lysskyer tegnet meget småt (1/10) og strakt op af browseren, så de næsten intet koster.
+   #bgdots har tre lag: 1) lysprikker i grøn og cyan, der svæver opad og forbindes med linjer, når de er tæt på,
+   2) store slørede lyskugler (bokeh), der driver langsomt skråt hen over, 3) kameraglimt som i en hal.
+   Tegnes med ca. 30 billeder i sekundet. Holder pause, når fanen er skjult, eller et vindue, editoren eller timeren er åben.
+   Kan maskinen ikke følge med, sættes farten ned og til sidst står baggrunden stille (level). Reduceret bevægelse: kun stille lysskyer. */
 (function bgDots() {
-  const c = document.getElementById('bgdots'); if (!c || reduceMotion()) return; const ctx = c.getContext('2d'); let W = 0, H = 0, dots = [], orbs = [], flashes = [], last = 0, nextFlash = 0;
+  const c = document.getElementById('bgdots'), gc = document.getElementById('bgglow'); if (!c || !gc) return; const gx = gc.getContext('2d');
+  /* lysskyerne: [x, y, vandring x, y (andele af bredde/højde), radius (af bredden), skala fra/til, sek. pr. vej, åndedræt sek., farve, styrke] */
+  const SKY = [[.12, .06, 0, .16, .12, .32, 1, 1.18, 32, 9, '200,255,0', .2], [.93, .29, .16, -.14, -.16, .29, 1.1, .92, 40, 11, '25,211,255', .17], [.49, .05, 1, -.18, -.1, .23, 1, 1.25, 48, 13, '200,255,0', .12]];
+  function glow(t) { const w = gc.width, h = gc.height; gx.clearRect(0, 0, w, h);
+    for (const [x, yw, yh, dx, dy, r, s0, s1, dur, br, f, a] of SKY) { const k = .5 - .5 * Math.cos(t / 1000 / dur * Math.PI), al = a * (.775 - .175 * Math.cos(t / 1000 / br * Math.PI * 2)), X = (x + dx * k) * w, Y = yw * w + (yh + dy * k) * h, R = r * (s0 + (s1 - s0) * k) * w;
+      const g = gx.createRadialGradient(X, Y, 0, X, Y, R); [[0, .92], [.25, .7], [.5, .38], [.75, .12], [1, 0]].forEach(([p, q]) => g.addColorStop(p, `rgba(${f},${(al * q).toFixed(4)})`)); gx.fillStyle = g; gx.fillRect(X - R, Y - R, 2 * R, 2 * R); } }
+  const glowSize = () => { gc.width = Math.max(40, Math.round(innerWidth / 10)); gc.height = Math.max(40, Math.round(innerHeight / 10)); glow(performance.now()); };
+  glowSize(); addEventListener('resize', glowSize, { passive: true }); if (reduceMotion()) return;
+  const busy = () => document.hidden || !$('timer').hidden || !$('ed').hidden || !!document.querySelector('dialog[open]');
+  let level = 0, n = 0, tN = 0, slow = 0; /* 0 = 30 billeder/sek., 1 = 15, 2 = stille */
+  const ctx = c.getContext('2d'); let W = 0, H = 0, dots = [], orbs = [], flashes = [], last = 0, nextFlash = 0;
   const N = () => Math.round(Math.min(110, Math.max(40, innerWidth * innerHeight / 16000)));
   const col = (g, a) => g ? `rgba(200,255,0,${a})` : `rgba(25,211,255,${a})`;
   function size() { W = c.width = innerWidth; H = c.height = innerHeight; while (dots.length < N()) dots.push(mk(true)); dots.length = N(); if (!orbs.length) for (let i = 0; i < 7; i++) orbs.push(mkOrb(true)); }
   function mk(any) { const g = Math.random() < .65, fast = Math.random() < .25; return { x: Math.random() * W, y: any ? Math.random() * H : H + 10, r: fast ? .8 + Math.random() : 1.2 + Math.random() * 2.4, vx: (Math.random() - .5) * (fast ? .25 : .08), vy: -(fast ? .25 + Math.random() * .35 : .05 + Math.random() * .12), a: .25 + Math.random() * .55, g, p: Math.random() * Math.PI * 2 }; }
   function mkOrb(any) { const g = Math.random() < .6, dir = Math.random() < .5 ? 1 : -1; return { x: any ? Math.random() * W : (dir > 0 ? -80 : W + 80), y: Math.random() * H, r: 40 + Math.random() * 90, vx: dir * (.08 + Math.random() * .12), vy: -(.02 + Math.random() * .05), a: .05 + Math.random() * .07, g, p: Math.random() * Math.PI * 2 }; }
   function frame(t) {
-    requestAnimationFrame(frame); if (document.hidden || t - last < 33) return; const dt = Math.min(3, (t - last) / 33); last = t; ctx.clearRect(0, 0, W, H);
+    if (level > 1) return; if (busy()) { tN = 0; setTimeout(() => requestAnimationFrame(frame), 250); return; } requestAnimationFrame(frame);
+    /* måler, om maskinen følger med: tre målinger i træk à 1,5 sek. med under 24 billeder/sek. sætter baggrunden et trin ned */
+    if (!tN) { tN = t; n = 0; } n++; if (t - tN > 1500) { slow = n / (t - tN) * 1000 < 24 ? slow + 1 : 0; tN = t; n = 0; if (slow > 2) { slow = 0; level++; } }
+    if (t - last < (level ? 62 : 30)) return; const dt = Math.min(3, (t - last) / 33); last = t; glow(t); ctx.clearRect(0, 0, W, H);
     /* lyskugler */
     for (const o of orbs) { o.x += o.vx * dt; o.y += o.vy * dt + Math.sin(t / 4000 + o.p) * .15; if (o.x < -150 || o.x > W + 150 || o.y < -150) Object.assign(o, mkOrb(false));
       const g = ctx.createRadialGradient(o.x, o.y, 0, o.x, o.y, o.r); const pulse = .8 + .2 * Math.sin(t / 2600 + o.p); g.addColorStop(0, col(o.g, o.a * pulse)); g.addColorStop(1, col(o.g, 0)); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(o.x, o.y, o.r, 0, Math.PI * 2); ctx.fill(); }

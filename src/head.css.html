@@ -556,28 +556,12 @@ canvas.hq3{border-radius:10px}
 
 /* ===== Liv og effekter (29. november 2026, tredje udgave: langsomt og med boksepræg) =====
    Mathias ville have det roligere og mere interessant. Alt tager 0,6–1,2 sek. med bløde kurver.
-   Baggrund: to projektører, der svinger langsomt fra hjørnerne, lysskyer og et gulvgitter i perspektiv. Tryk: knappen får et "slag" (klemmes sammen og
+   Baggrund: lysskyer og svævende prikker på to canvas (bgFx i ui.js); ingen CSS-filtre eller -animationer her, de gjorde siden tung. Tryk: knappen får et "slag" (klemmes sammen og
    fjedrer tilbage), og fra fingeren springer gnister og en stødbølge. Vinduer folder ud i 3D og indholdet glider ind række for række. Reduceret bevægelse slår alt fra. */
 :root{--ease:cubic-bezier(.2,.8,.2,1);--ease-io:cubic-bezier(.4,0,.2,1);--spring:cubic-bezier(.16,1,.3,1)}
 .bgfx{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
-.bgfx canvas{position:absolute;inset:0;width:100%;height:100%;opacity:.8}
-.bgfx i{position:absolute;display:block;will-change:transform}
-.bgfx .b1,.bgfx .b2,.bgfx .b3{border-radius:50%;filter:blur(80px);opacity:.75}
-.bgfx .b1{width:64vw;height:64vw;left:-20vw;top:-26vw;background:radial-gradient(circle,rgba(200,255,0,.2),transparent 62%);animation:drift1 32s var(--ease-io) infinite alternate,breathe 9s ease-in-out infinite}
-.bgfx .b2{width:58vw;height:58vw;right:-22vw;top:16vh;background:radial-gradient(circle,rgba(25,211,255,.17),transparent 62%);animation:drift2 40s var(--ease-io) infinite alternate,breathe 11s ease-in-out infinite reverse}
-.bgfx .b3{width:46vw;height:46vw;left:26vw;bottom:-28vw;background:radial-gradient(circle,rgba(200,255,0,.12),transparent 62%);animation:drift3 48s var(--ease-io) infinite alternate,breathe 13s ease-in-out infinite}
-@keyframes breathe{0%,100%{opacity:.6}50%{opacity:.95}}
-@keyframes drift1{from{transform:translate(0,0) scale(1)}to{transform:translate(16vw,12vh) scale(1.18)}}
-@keyframes drift2{from{transform:translate(0,0) scale(1.1)}to{transform:translate(-14vw,-16vh) scale(.92)}}
-@keyframes drift3{from{transform:translate(0,0)}to{transform:translate(-18vw,-10vh) scale(1.25)}}
-/* Projektører: to lyskegler fra øverste hjørner, der svinger langsomt */
-.bgfx .s1,.bgfx .s2{top:-30vh;width:160vmax;height:160vmax;border-radius:0;transform-origin:0 0;background:conic-gradient(from 0deg at 0 0,transparent 0deg,rgba(200,255,0,.12) 8deg,rgba(200,255,0,.26) 14deg,rgba(200,255,0,.1) 22deg,transparent 30deg);mix-blend-mode:screen;opacity:.9}
-.bgfx .s1{left:-10vw;animation:sweep1 16s ease-in-out infinite alternate}
-.bgfx .s2{left:110vw;background:conic-gradient(from 0deg at 0 0,transparent 0deg,rgba(25,211,255,.11) 8deg,rgba(25,211,255,.24) 14deg,rgba(25,211,255,.08) 22deg,transparent 30deg);animation:sweep2 19s ease-in-out infinite alternate}
-@keyframes sweep1{from{transform:rotate(8deg)}to{transform:rotate(78deg)}}
-@keyframes sweep2{from{transform:rotate(102deg)}to{transform:rotate(172deg)}}
-.bgfx .grid{inset:-10% -10% -30%;opacity:.6;background-image:linear-gradient(rgba(255,255,255,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.05) 1px,transparent 1px);background-size:72px 72px;transform:perspective(900px) rotateX(62deg);transform-origin:50% 100%;mask-image:linear-gradient(to top,rgba(0,0,0,1),transparent 70%);-webkit-mask-image:linear-gradient(to top,rgba(0,0,0,1),transparent 70%);animation:gridmove 9s linear infinite}
-@keyframes gridmove{from{background-position:0 0,0 0}to{background-position:0 72px,0 0}}
+.bgfx canvas{position:absolute;inset:0;width:100%;height:100%}
+#bgdots{opacity:.8}
 .wrap{position:relative;z-index:1}
 /* Knapper og kort: rolige overgange, løft ved hover */
 .btn,.ic,.kat,.wcard,.tab,.tbtn,.seg span,.chips span,.quiet,.link{transition:transform .45s var(--spring),box-shadow .6s var(--ease),background-color .35s var(--ease),border-color .35s var(--ease),color .35s var(--ease),filter .35s var(--ease)}
@@ -630,8 +614,7 @@ dialog::backdrop{background:rgba(5,5,5,.55);backdrop-filter:blur(7px);-webkit-ba
 @keyframes lastpulse{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}
 .tbtn.big{transition:transform .45s var(--spring),box-shadow .6s var(--ease)} .tbtn.big:hover{box-shadow:0 10px 34px rgba(200,255,0,.38)}
 .t-prog div{box-shadow:0 0 12px rgba(200,255,0,.6);transition:width .5s linear}
-@media (max-width:600px){ .bgfx .b1,.bgfx .b2,.bgfx .b3{filter:blur(44px);opacity:.55} .bgfx .s1,.bgfx .s2{display:none} }
-@media (prefers-reduced-motion:reduce){ .bgfx i,.bgfx canvas,.sec,.blk,.kat,.wcard,.lrow,.ovrow,.saved li,.panel,.pk-row,.tpanel,.pk-detail>*,.hero,.tally b.bump,.status,dialog[open],dialog::backdrop,.ed,.ed>*,.toast,.demo,.rdemo,.timer,.timer main::before,.t-label,.t-sub,.t-clock,.hit{animation:none!important} .bgfx canvas,.fx-layer{display:none} .btn,.ic,.kat,.wcard,.tab,.tbtn{transition:none} }
+@media (prefers-reduced-motion:reduce){ .sec,.blk,.kat,.wcard,.lrow,.ovrow,.saved li,.panel,.pk-row,.tpanel,.pk-detail>*,.hero,.tally b.bump,.status,dialog[open],dialog::backdrop,.ed,.ed>*,.toast,.demo,.rdemo,.timer,.timer main::before,.t-label,.t-sub,.t-clock,.hit{animation:none!important} #bgdots,.fx-layer{display:none} .btn,.ic,.kat,.wcard,.tab,.tbtn{transition:none} }
 
 
 /* ===== Velkomst og guiden "Sådan gør du" ===== */

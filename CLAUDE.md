@@ -102,6 +102,14 @@ Der er ingen testsuite. Jeg testede sådan:
 - Synkroniseringen til Claude-kontoen er ikke testet uden for artifacten.
 - Testudgaven (https://claude.ai/artifact/EB5e6VrckgCuPMJNMSu4fx) er fra version 16 udgivet med `capabilities: { db: {}, user: {} }`, så synkroniseringen virker der. Opdateres den originale artifact, skal den have de samme capabilities. Dokumentet ligger under `data/users/<id>/` og kan ikke læses af andre, heller ikke af Claude.
 
+## Seneste ændringer (30. december 2026: siden lagger ikke længere ved åbning)
+
+- Mathias: "Programmet lagger en hel del når jeg åbner" (pc). Årsagen var baggrunden, ikke øvelserne: koden starter på under 0,5 sek., men lysskyer med `filter:blur`, projektører og gulvgitter gav 6 billeder/sek. uden grafikkort (nu 60).
+- Projektørerne (`.s1/.s2`) og gitteret (`.grid`) er fjernet: målt på fire skærmstørrelser kunne de slet ikke ses (de lå uden for skærmen). Lysskyerne tegnes nu småt i `#bgglow` og strækkes op. Prikker, lyskugler og glimt er uændrede (`#bgdots`), alt i `bgDots()` i ui.js.
+- Baggrunden holder pause, når en dialog, editoren eller timeren er åben, og sætter selv farten ned og står til sidst stille, hvis maskinen ikke følger med (`level`). Brug ikke `filter:blur`, `mix-blend-mode` eller animeret `background-position` på store flader igen.
+- Kendt rest: første gang en øvelse vises, hentes og bygges 3D-figuren (ca. 1 sek. hak). Filen er 5,6 MB (2 MB pakket).
+- Afsnittet "Liv og effekter" længere nede beskriver den gamle baggrund.
+
 ## Seneste ændringer (23. december 2026, nat: den nye figur på alle 808 øvelser)
 
 - Mathias bad om animationer til "de resterende øvelser som mangler". De sidste 645 har nu den nye figur med muskler og forklaring, så alle 808 i biblioteket er dækket. **Lagt online på `main`** efter Mathias' ønske ("Læg øvelserne online").
