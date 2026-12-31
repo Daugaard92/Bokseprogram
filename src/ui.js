@@ -64,7 +64,6 @@ $('rand').addEventListener('submit', (e) => { e.preventDefault(); randomProgram(
 $('btn-random').addEventListener('click', randomProgram);
 $('btn-fill').addEventListener('click', fillRest);
 $('fig3d').checked = FIG3D.on; $('fig3d').addEventListener('change', (e) => { FIG3D.on = e.target.checked; toast(FIG3D.on ? '3D-figuren er slået til. Hold musen over en øvelse for at se den.' : 'Den tegnede figur bruges igen.'); });
-if (FIG3D.on) setTimeout(() => FIG3D.load(), 1500); /* hentes i baggrunden, så den er klar, når man holder musen over en øvelse */
 $('btn-fillrand').addEventListener('click', fillRandom);
 $('btn-clear').addEventListener('click', clearProgram);
 $('btn-run').addEventListener('click', () => openTimer(null));
@@ -475,7 +474,7 @@ function pkMapHtml(m, inst) { let scene = null; try { scene = SK.scene(m, inst);
 function pkMapRun() {
   if (PKMAP.raf) cancelAnimationFrame(PKMAP.raf); PKMAP.raf = 0; PKMAP.t0 = performance.now();
   const box = $('pk-detail'), sc = PKMAP.scene; if (!sc || !sc.paths.length || reduceMotion()) return;
-  const loop = (now) => { const holder = box.querySelector('.pk-map'); if (!holder || !$('picker').open || PKMAP.scene !== sc) { PKMAP.raf = 0; return; } holder.firstChild.outerHTML = SK.svg(sc, (now - PKMAP.t0) / 1000, 420); PKMAP.raf = requestAnimationFrame(loop); };
+  let sidst = 0; const loop = (now) => { const holder = box.querySelector('.pk-map'); if (!holder || !$('picker').open || PKMAP.scene !== sc) { PKMAP.raf = 0; return; } if (now - sidst > 31) { sidst = now; holder.firstChild.outerHTML = SK.svg(sc, (now - PKMAP.t0) / 1000, 420); } PKMAP.raf = requestAnimationFrame(loop); };
   PKMAP.raf = requestAnimationFrame(loop);
 }
 function showDetail(id) { if (!id || PKR.cur === id || !BYID[id]) return; PKR.cur = id; $('pk-detail').innerHTML = detailHtml(id); $('pk-detail').scrollTop = 0; pkMapRun(); }
@@ -764,6 +763,7 @@ document.addEventListener('pointerdown', (e) => {
   const glowSize = () => { gc.width = Math.max(40, Math.round(innerWidth / 10)); gc.height = Math.max(40, Math.round(innerHeight / 10)); glow(performance.now()); };
   glowSize(); addEventListener('resize', glowSize, { passive: true }); if (reduceMotion()) return;
   const busy = () => document.hidden || !$('timer').hidden || !$('ed').hidden || !!document.querySelector('dialog[open]');
+  const figur = () => !$('demo').hidden || !$('rdemo').hidden; /* et hover-vindue er åbent: baggrunden går på halv fart, og målingen holder pause */
   let level = 0, n = 0, tN = 0, slow = 0; /* 0 = 30 billeder/sek., 1 = 15, 2 = stille */
   const ctx = c.getContext('2d'); let W = 0, H = 0, dots = [], orbs = [], flashes = [], last = 0, nextFlash = 0;
   const N = () => Math.round(Math.min(110, Math.max(40, innerWidth * innerHeight / 16000)));
@@ -774,8 +774,8 @@ document.addEventListener('pointerdown', (e) => {
   function frame(t) {
     if (level > 1) return; if (busy()) { tN = 0; setTimeout(() => requestAnimationFrame(frame), 250); return; } requestAnimationFrame(frame);
     /* måler, om maskinen følger med: tre målinger i træk à 1,5 sek. med under 24 billeder/sek. sætter baggrunden et trin ned */
-    if (!tN) { tN = t; n = 0; } n++; if (t - tN > 1500) { slow = n / (t - tN) * 1000 < 24 ? slow + 1 : 0; tN = t; n = 0; if (slow > 2) { slow = 0; level++; } }
-    if (t - last < (level ? 62 : 30)) return; const dt = Math.min(3, (t - last) / 33); last = t; glow(t); ctx.clearRect(0, 0, W, H);
+    const fig = figur(); if (!tN || fig) { tN = t; n = 0; } n++; if (t - tN > 1500) { slow = n / (t - tN) * 1000 < 24 ? slow + 1 : 0; tN = t; n = 0; if (slow > 2) { slow = 0; level++; } }
+    if (t - last < (level || fig ? 62 : 30)) return; const dt = Math.min(3, (t - last) / 33); last = t; glow(t); ctx.clearRect(0, 0, W, H);
     /* lyskugler */
     for (const o of orbs) { o.x += o.vx * dt; o.y += o.vy * dt + Math.sin(t / 4000 + o.p) * .15; if (o.x < -150 || o.x > W + 150 || o.y < -150) Object.assign(o, mkOrb(false));
       const g = ctx.createRadialGradient(o.x, o.y, 0, o.x, o.y, o.r); const pulse = .8 + .2 * Math.sin(t / 2600 + o.p); g.addColorStop(0, col(o.g, o.a * pulse)); g.addColorStop(1, col(o.g, 0)); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(o.x, o.y, o.r, 0, Math.PI * 2); ctx.fill(); }
@@ -792,6 +792,9 @@ document.addEventListener('pointerdown', (e) => {
   }
   size(); addEventListener('resize', size, { passive: true }); requestAnimationFrame(frame);
 })();
+
+/* 3D-figuren gøres klar i små bidder, når siden har været åben et øjeblik, så første hover ikke går i stå */
+if (!reduceMotion()) addEventListener('load', () => setTimeout(() => { if (FIG3D.on) HQ.warm(); }, 2500));
 
 /* ---------- timer ---------- */
 const T = { segs: [], i: 0, left: 0, run: false, last: 0, shown: -1, sound: true, iv: 0, wait: '', ac: null, wl: null };
@@ -810,7 +813,7 @@ const TA = { key: null, raf: 0 };
 function timerAnim(k) {
   const el = $('t-anim'); if (!el) return; if (k === TA.key) return; TA.key = k; el.hidden = !k; $('t-mus').innerHTML = k && k.hq ? musForklaring(k.hq) : ''; if (!k) { el.classList.remove('hq-on'); return; }
   if (reduceMotion()) { el.innerHTML = anSvg(k, 0, 220, 170); return; }
-  if (!TA.raf) { const t0 = performance.now(), loop = (now) => { if ($('timer').hidden || !TA.key) { TA.raf = 0; return; } anPut(el, TA.key, (now - t0) / 1000, 220, 170); TA.raf = requestAnimationFrame(loop); }; TA.raf = requestAnimationFrame(loop); }
+  if (!TA.raf) { const takt = figTakt(), t0 = performance.now(), loop = (now) => { if ($('timer').hidden || !TA.key) { TA.raf = 0; return; } takt(1, now, () => anPut(el, TA.key, (now - t0) / 1000, 220, 170)); TA.raf = requestAnimationFrame(loop); }; TA.raf = requestAnimationFrame(loop); }
 }
 function closeTimer() { TA.key = null; pause(); $('timer').hidden = true; document.body.style.overflow = ''; }
 async function play() {

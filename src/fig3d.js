@@ -204,13 +204,22 @@ const FIG3D = (() => {
     const ctx = cv.getContext('2d'); ctx.clearRect(0, 0, W, H); ctx.drawImage(S.R.domElement, 0, 0, W, H, 0, 0, W, H);
   }
   return {
-    get on() { return on; }, set on(x) { on = !!x; try { localStorage.setItem('bx.fig3d', on ? '1' : '0'); } catch (e) { } if (on) load(); },
+    get on() { return on; }, set on(x) { on = !!x; try { localStorage.setItem('bx.fig3d', on ? '1' : '0'); } catch (e) { } },
     ready, draw, load, get state() { return S.state; }
   };
 })();
+/* Takten for figurerne i et vindue: højst 30 billeder i sekundet pr. figur og én figur ad gangen. Tager et billede lang tid at tegne
+   (også på grafikkortet: så kommer næste skærmbillede for sent), ventes der tilsvarende længere, så siden altid har tid til mus og rulning. */
+function figTakt() {
+  let i = 0, naeste = 0, sidst = 0, tegnet = false, last = 0;
+  return (n, now, put) => {
+    if (tegnet) { last = last * 0.7 + Math.max(0, now - sidst - 17) * 0.3; tegnet = false; } sidst = now;
+    if (!n || now < naeste) return; const t = performance.now(); put(i++ % n); const brugt = performance.now() - t;
+    tegnet = true; naeste = now + Math.min(400, Math.max(32 / n, 1.5 * Math.max(brugt > 6 ? brugt : 0, last)) - 2); };
+}
 /* Tegn en animation ind i et element: den nye figur i høj kvalitet (HQ), hvis øvelsen er lavet i den, ellers 3D-figuren, når den er slået til og klar, ellers SVG-figuren. */
 function anPut(el, B, time, w, h) {
-  if (B && B.hq && FIG3D.on && typeof HQ !== 'undefined') { if (HQ.ok()) { try { if (HQ.draw(el, B.hq, time, w || 310, h || 230)) { el.classList.add('hq-on'); return; } } catch (e) { console.warn('HQ-figur', e); } } else HQ.warm(); } /* den nye figur, når den er hentet; indtil da den gamle */
+  if (B && B.hq && FIG3D.on && typeof HQ !== 'undefined') { if (HQ.ok()) { try { if (HQ.draw(el, B.hq, time, w || 310, h || 230)) { el.classList.add('hq-on'); return; } } catch (e) { console.warn('HQ-figur', e); } } else if (!HQ.fejl) { HQ.warm(); el.classList.remove('hq-on'); el.innerHTML = anSvg(B, time, w, h); return; } } /* den nye figur, når den er hentet; indtil da den tegnede (den gamle 3D-figur bruges kun, hvis den nye ikke kan hentes) */
   el.classList.remove('hq-on'); /* forklaringen til det røde (.mus) vises kun sammen med den nye figur */
   if (B && B.three && FIG3D.ready()) { try { FIG3D.draw(el, B, time, w || 310, h || 230); return; } catch (e) { console.warn('3D-figur', e); } }
   el.innerHTML = anSvg(B, time, w, h);

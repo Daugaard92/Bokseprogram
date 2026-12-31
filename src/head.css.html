@@ -502,7 +502,7 @@ canvas.hq3{border-radius:10px}
 .erow .etag{flex:none}
 .ex-tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:2px}
 /* Editor */
-.ed{position:fixed;inset:0;z-index:55;background:rgba(8,11,20,.6);display:flex;justify-content:center;align-items:stretch;padding:16px}
+.ed{position:fixed;inset:0;z-index:55;background:rgba(5,5,5,.8);display:flex;justify-content:center;align-items:stretch;padding:16px}
 .ed-box{background:var(--bg);border-radius:16px;width:min(1120px,100%);display:flex;flex-direction:column;max-height:100%;overflow:hidden;box-shadow:0 24px 80px rgba(8,11,20,.35)}
 .ed-box>header{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px 20px;border-bottom:1px solid var(--line)}
 .ed-box>footer{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px 20px;border-top:1px solid var(--line)}
@@ -582,8 +582,8 @@ canvas.hq3{border-radius:10px}
 @keyframes fxring{from{transform:scale(.4);opacity:1}to{transform:scale(9);opacity:0;border-width:1px}}
 .fx-spark{position:absolute;width:3px;height:14px;margin:-7px 0 0 -1.5px;border-radius:2px;background:linear-gradient(to top,transparent,var(--fxc,#C8FF00));transform-origin:50% 50%;animation:fxspark .85s cubic-bezier(.1,.8,.3,1) forwards}
 @keyframes fxspark{0%{transform:rotate(var(--a)) translateY(-6px) scaleY(.6);opacity:1}100%{transform:rotate(var(--a)) translateY(calc(-1 * var(--d))) scaleY(1.4);opacity:0}}
-/* Indhold glider ind: fra uskarpt og forskudt til skarpt, række for række */
-@keyframes reveal{from{opacity:0;transform:translateY(18px);filter:blur(6px)}to{opacity:1;transform:none;filter:blur(0)}}
+/* Indhold glider ind forskudt, række for række (uden sløring: den er tung at tegne) */
+@keyframes reveal{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
 @keyframes popin{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:none}}
 @keyframes fadein{from{opacity:0}to{opacity:1}}
 @keyframes pop{0%{transform:scale(.85)}55%{transform:scale(1.1)}100%{transform:none}}
@@ -592,11 +592,11 @@ canvas.hq3{border-radius:10px}
 .hero{animation:reveal 1.1s var(--spring) both}
 .tally b.bump{animation:pop .9s var(--spring)}
 .status[data-state="ok"]{animation:pop 1s var(--spring)}
-/* Vinduer folder ud i 3D med sløret baggrund */
+/* Vinduer folder ud i 3D på dæmpet baggrund */
 @keyframes unfold{0%{opacity:0;transform:perspective(1400px) translateY(40px) rotateX(-8deg) scale(.95)}100%{opacity:1;transform:perspective(1400px) none}}
 dialog[open]{animation:unfold .85s var(--spring) both;transform-origin:50% 0}
-dialog::backdrop{background:rgba(5,5,5,.55);backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px);animation:fadein .7s both}
-.ed{backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px);animation:fadein .6s both} .ed>*{animation:unfold .85s var(--spring) both;transform-origin:50% 0}
+dialog::backdrop{background:rgba(5,5,5,.78);animation:fadein .7s both}
+.ed{animation:fadein .6s both} .ed>*{animation:unfold .85s var(--spring) both;transform-origin:50% 0}
 .demo,.rdemo{animation:popin .5s var(--spring) both}
 .toast{animation:toastin .8s var(--spring) both;box-shadow:0 12px 40px rgba(0,0,0,.5),0 0 0 1px rgba(200,255,0,.25)}
 @keyframes toastin{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}
@@ -604,7 +604,7 @@ dialog::backdrop{background:rgba(5,5,5,.55);backdrop-filter:blur(7px);-webkit-ba
 .track-bar i:hover{filter:brightness(1.25)}
 /* Timer: langsomt åndende glød bag uret, blød indglidning af hver ny øvelse, puls de sidste tre sekunder */
 .timer{animation:fadein .6s both} .timer main{position:relative} .timer main>*{position:relative}
-.timer main::before{content:"";position:absolute;left:50%;top:38%;width:min(72vw,640px);height:min(72vw,640px);transform:translate(-50%,-50%);border-radius:50%;pointer-events:none;background:radial-gradient(circle,rgba(200,255,0,.17),transparent 65%);filter:blur(30px);opacity:0;transition:opacity 1.2s}
+.timer main::before{content:"";position:absolute;left:50%;top:38%;width:min(72vw,640px);height:min(72vw,640px);transform:translate(-50%,-50%);border-radius:50%;pointer-events:none;background:radial-gradient(circle,rgba(200,255,0,.17),transparent 68%);opacity:0;transition:opacity 1.2s}
 .timer[data-kind="w"] main::before{opacity:1;animation:halo 4s ease-in-out infinite}
 .timer[data-kind="r"] main::before{opacity:1;background:radial-gradient(circle,rgba(25,211,255,.15),transparent 65%);animation:halo 5s ease-in-out infinite}
 @keyframes halo{0%,100%{transform:translate(-50%,-50%) scale(.92)}50%{transform:translate(-50%,-50%) scale(1.08)}}
@@ -643,7 +643,7 @@ dialog .tour{position:absolute}
 
 /* Figur i høj kvalitet (prøve): dialog med 3D-visning */
 dialog.hq{width:min(1100px,100vw);height:min(760px,100dvh);max-width:100vw;max-height:100dvh;padding:0;border:1px solid #2a2a2a;border-radius:18px;background:#0d0d0d;color:#fef9f5;overflow:hidden}
-dialog.hq::backdrop{background:rgba(0,0,0,.7);backdrop-filter:blur(4px)}
+dialog.hq::backdrop{background:rgba(0,0,0,.82)}
 .hq-in{position:relative;width:100%;height:100%}
 #hq-cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
 .hq-top,.hq-bot{position:absolute;left:16px;right:16px;display:flex;gap:10px;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;pointer-events:none}

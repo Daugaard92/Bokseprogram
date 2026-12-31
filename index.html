@@ -502,7 +502,7 @@ canvas.hq3{border-radius:10px}
 .erow .etag{flex:none}
 .ex-tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:2px}
 /* Editor */
-.ed{position:fixed;inset:0;z-index:55;background:rgba(8,11,20,.6);display:flex;justify-content:center;align-items:stretch;padding:16px}
+.ed{position:fixed;inset:0;z-index:55;background:rgba(5,5,5,.8);display:flex;justify-content:center;align-items:stretch;padding:16px}
 .ed-box{background:var(--bg);border-radius:16px;width:min(1120px,100%);display:flex;flex-direction:column;max-height:100%;overflow:hidden;box-shadow:0 24px 80px rgba(8,11,20,.35)}
 .ed-box>header{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px 20px;border-bottom:1px solid var(--line)}
 .ed-box>footer{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px 20px;border-top:1px solid var(--line)}
@@ -582,8 +582,8 @@ canvas.hq3{border-radius:10px}
 @keyframes fxring{from{transform:scale(.4);opacity:1}to{transform:scale(9);opacity:0;border-width:1px}}
 .fx-spark{position:absolute;width:3px;height:14px;margin:-7px 0 0 -1.5px;border-radius:2px;background:linear-gradient(to top,transparent,var(--fxc,#C8FF00));transform-origin:50% 50%;animation:fxspark .85s cubic-bezier(.1,.8,.3,1) forwards}
 @keyframes fxspark{0%{transform:rotate(var(--a)) translateY(-6px) scaleY(.6);opacity:1}100%{transform:rotate(var(--a)) translateY(calc(-1 * var(--d))) scaleY(1.4);opacity:0}}
-/* Indhold glider ind: fra uskarpt og forskudt til skarpt, række for række */
-@keyframes reveal{from{opacity:0;transform:translateY(18px);filter:blur(6px)}to{opacity:1;transform:none;filter:blur(0)}}
+/* Indhold glider ind forskudt, række for række (uden sløring: den er tung at tegne) */
+@keyframes reveal{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
 @keyframes popin{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:none}}
 @keyframes fadein{from{opacity:0}to{opacity:1}}
 @keyframes pop{0%{transform:scale(.85)}55%{transform:scale(1.1)}100%{transform:none}}
@@ -592,11 +592,11 @@ canvas.hq3{border-radius:10px}
 .hero{animation:reveal 1.1s var(--spring) both}
 .tally b.bump{animation:pop .9s var(--spring)}
 .status[data-state="ok"]{animation:pop 1s var(--spring)}
-/* Vinduer folder ud i 3D med sløret baggrund */
+/* Vinduer folder ud i 3D på dæmpet baggrund */
 @keyframes unfold{0%{opacity:0;transform:perspective(1400px) translateY(40px) rotateX(-8deg) scale(.95)}100%{opacity:1;transform:perspective(1400px) none}}
 dialog[open]{animation:unfold .85s var(--spring) both;transform-origin:50% 0}
-dialog::backdrop{background:rgba(5,5,5,.55);backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px);animation:fadein .7s both}
-.ed{backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px);animation:fadein .6s both} .ed>*{animation:unfold .85s var(--spring) both;transform-origin:50% 0}
+dialog::backdrop{background:rgba(5,5,5,.78);animation:fadein .7s both}
+.ed{animation:fadein .6s both} .ed>*{animation:unfold .85s var(--spring) both;transform-origin:50% 0}
 .demo,.rdemo{animation:popin .5s var(--spring) both}
 .toast{animation:toastin .8s var(--spring) both;box-shadow:0 12px 40px rgba(0,0,0,.5),0 0 0 1px rgba(200,255,0,.25)}
 @keyframes toastin{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}
@@ -604,7 +604,7 @@ dialog::backdrop{background:rgba(5,5,5,.55);backdrop-filter:blur(7px);-webkit-ba
 .track-bar i:hover{filter:brightness(1.25)}
 /* Timer: langsomt åndende glød bag uret, blød indglidning af hver ny øvelse, puls de sidste tre sekunder */
 .timer{animation:fadein .6s both} .timer main{position:relative} .timer main>*{position:relative}
-.timer main::before{content:"";position:absolute;left:50%;top:38%;width:min(72vw,640px);height:min(72vw,640px);transform:translate(-50%,-50%);border-radius:50%;pointer-events:none;background:radial-gradient(circle,rgba(200,255,0,.17),transparent 65%);filter:blur(30px);opacity:0;transition:opacity 1.2s}
+.timer main::before{content:"";position:absolute;left:50%;top:38%;width:min(72vw,640px);height:min(72vw,640px);transform:translate(-50%,-50%);border-radius:50%;pointer-events:none;background:radial-gradient(circle,rgba(200,255,0,.17),transparent 68%);opacity:0;transition:opacity 1.2s}
 .timer[data-kind="w"] main::before{opacity:1;animation:halo 4s ease-in-out infinite}
 .timer[data-kind="r"] main::before{opacity:1;background:radial-gradient(circle,rgba(25,211,255,.15),transparent 65%);animation:halo 5s ease-in-out infinite}
 @keyframes halo{0%,100%{transform:translate(-50%,-50%) scale(.92)}50%{transform:translate(-50%,-50%) scale(1.08)}}
@@ -643,7 +643,7 @@ dialog .tour{position:absolute}
 
 /* Figur i høj kvalitet (prøve): dialog med 3D-visning */
 dialog.hq{width:min(1100px,100vw);height:min(760px,100dvh);max-width:100vw;max-height:100dvh;padding:0;border:1px solid #2a2a2a;border-radius:18px;background:#0d0d0d;color:#fef9f5;overflow:hidden}
-dialog.hq::backdrop{background:rgba(0,0,0,.7);backdrop-filter:blur(4px)}
+dialog.hq::backdrop{background:rgba(0,0,0,.82)}
 .hq-in{position:relative;width:100%;height:100%}
 #hq-cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
 .hq-top,.hq-bot{position:absolute;left:16px;right:16px;display:flex;gap:10px;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;pointer-events:none}
@@ -8156,13 +8156,15 @@ const UDSTYR = (() => {
     const kg = Math.min(1, Math.max(0, (0.05 - z) / 0.05)), hand = blid(krop, tom, 0.011 + 0.024 * kg); /* tommelfingeren er syet fast ved roden og fri foran */
     const u = Math.min(1, Math.max(0, (-0.022 - z) / 0.07)), rm = 0.0445 + 0.0145 * u, man = -blid(rm - Math.hypot(x, (y + 0.007) / 0.9), 0.0395 - Math.abs(z + 0.0545), 0.01);
     return blid(hand, man, 0.014); }
-  let hnet = null; function hfNet() { if (hnet) return hnet;
+  /* regnes i trin (yield), så siden ikke går i stå imens; hfNet() tager alle trin på én gang */
+  let hnet = null; function hfNet() { const g = handskeTrin(); let r; do r = g.next(); while (!r.done); return r.value; }
+  function* handskeTrin() { if (hnet) return hnet;
     const h = 0.0045, o = [-0.078, -0.13, -0.12], n = [42, 41, 64], F = new Float32Array(n[0] * n[1] * n[2]), ix = (i, j, k) => i + n[0] * (j + n[1] * k), nr = new Int32Array(F.length).fill(-1), P = [], N = [], I = [];
     /* i klodser på 5 × 5 × 5: ligger hele klodsen langt fra overfladen, bruges midtens værdi */
-    for (let k = 0; k < n[2]; k += 5) for (let j = 0; j < n[1]; j += 5) for (let i = 0; i < n[0]; i += 5) { const m = hf(o[0] + (i + 2) * h, o[1] + (j + 2) * h, o[2] + (k + 2) * h), fjern = Math.abs(m) > 0.024;
+    for (let k = 0; k < n[2]; k += 5) for (let j = 0; j < n[1]; j += 5) for (let i = 0; i < n[0]; i += 5) { if (!i) yield; const m = hf(o[0] + (i + 2) * h, o[1] + (j + 2) * h, o[2] + (k + 2) * h), fjern = Math.abs(m) > 0.024;
       for (let c = k; c < Math.min(n[2], k + 5); c++) for (let b = j; b < Math.min(n[1], j + 5); b++) for (let a = i; a < Math.min(n[0], i + 5); a++) F[ix(a, b, c)] = fjern ? m : hf(o[0] + a * h, o[1] + b * h, o[2] + c * h); }
     const E = [[0, 1], [2, 3], [4, 5], [6, 7], [0, 2], [1, 3], [4, 6], [5, 7], [0, 4], [1, 5], [2, 6], [3, 7]], grad = (x, y, z, e) => { const g = [hf(x + e, y, z) - hf(x - e, y, z), hf(x, y + e, z) - hf(x, y - e, z), hf(x, y, z + e) - hf(x, y, z - e)], l = Math.hypot(...g) || 1; return g.map(q => q / l); };
-    for (let k = 0; k < n[2] - 1; k++) for (let j = 0; j < n[1] - 1; j++) for (let i = 0; i < n[0] - 1; i++) { const f = [], q = [0, 0, 0]; let m = 0; for (let c = 0; c < 8; c++) f.push(F[ix(i + (c & 1), j + (c >> 1 & 1), k + (c >> 2))]);
+    for (let k = 0; k < n[2] - 1; k++) for (let j = 0; j < n[1] - 1; j++) for (let i = 0; i < n[0] - 1; i++) { if (!i) yield; const f = [], q = [0, 0, 0]; let m = 0; for (let c = 0; c < 8; c++) f.push(F[ix(i + (c & 1), j + (c >> 1 & 1), k + (c >> 2))]);
       for (const [a, b] of E) if (f[a] < 0 !== f[b] < 0) { const t = f[a] / (f[a] - f[b]); m++; q[0] += (a & 1) + ((b & 1) - (a & 1)) * t; q[1] += (a >> 1 & 1) + ((b >> 1 & 1) - (a >> 1 & 1)) * t; q[2] += (a >> 2) + ((b >> 2) - (a >> 2)) * t; }
       if (!m) continue; let p = [o[0] + (i + q[0] / m) * h, o[1] + (j + q[1] / m) * h, o[2] + (k + q[2] / m) * h]; for (let r = 0; r < 2; r++) { const g = grad(...p, 0.0008), d = Math.max(-0.002, Math.min(0.002, hf(...p))); p = p.map((v, a) => v - g[a] * d); }
       nr[ix(i, j, k)] = P.length / 3; P.push(...p); N.push(...grad(...p, 0.004)); }
@@ -8202,7 +8204,7 @@ const UDSTYR = (() => {
       return [[saml(T, [[drej(T, [[0, 0], [0.115, 0], [0.118, 0.006], [0.112, 0.014], [0.082, 0.014], [0.016, 0.24], [0.01, 0.246], [0, 0.246]], 40), new T.Matrix4()]]), mat(T, 0xff7a14, 0.55)], [drej(T, bånd(0.09, 0.14), 40), mat(T, 0xf2f2f2, 0.5)]]; });
     return gruppe(T, d);
   }
-  return { haandvaegt, kettlebell, sandsaek, handske, plet, kegle };
+  return { haandvaegt, kettlebell, sandsaek, handske, handskeTrin, plet, kegle };
 })();
 /* Øvelser, som den nye figur viser ud fra beskrivelsen i ANIM3D (regnet om af hqOverfoer i hq-overfoer.js).
    Tomt = bevægelsen bruges, som den er. st: b/a = strakte ben/arme. s = egne stillinger i meter i stedet, ks = rettelser pr. stilling ('*' = alle), kam = kamera, felt = felter som i hq.js. */
@@ -9012,7 +9014,7 @@ const hqOverfoer = (() => {
 const HQ_FIST = [1.35, 1.65, 1.0], HQ_THUMB = [[0.1, 0.39, -0.2], [0.03, 0.37, 0.22], [-0.04, 1.13, 0.48]]; /* knyttet hånd uden noget i: fingrenes bøjning pr. led og tommelfingerens drej [x, y, z] ind over fingrene */
 const HQ_GRIP = [1.0, 0.03, 1.1, 1.2, 0.9, 0.5]; /* håndtagets plads (andel af knoen, ud af håndfladen) og fingrenes bøjning pr. led og tommelfingeren */
 const HQ = (() => {
-  let T = null, R = null, busy = null, cur = null, B = null, t0 = 0, tAcc = 0, speed = 1, raf = 0;
+  let T = null, R = null, R0 = null, busy = null, cur = null, B = null, t0 = 0, tAcc = 0, speed = 1, raf = 0;
   const st = {};
   const MAT_H = 0.01, WR = 0.035;
 
@@ -9767,17 +9769,22 @@ const HQ = (() => {
   const NAMES = ['lige slag på sæk', 'hooks på sæk', 'spurt på sæk', 'kombinationer på sæk', 'skyggeboksning', 'step-up på skammel', 'dips på skammel', 'goblet squat', 'planke-roning (renegade row)', 'sideplanke', 'superman-hold', 'barnets stilling', 'militærpres med kropsvægt (pike push-up)', 'eksplosive armbøjninger', 'armcirkler', 'sidehop', 'bjørnegang', 'butterfly sit-ups', 'benkredse liggende', 'mavebøjninger med ben i 90 grader', 'liggende bøjet benløft', 'hoftepres med ben lodret (heels to heaven)', 'frøløft liggende', 'dyb squat-hvil', 'etbens squat (pistol)', 'l-hold', 'bicepscurl med håndvægte', 'hammercurl', 'skulderpres med håndvægte', 'sideløft med håndvægte', 'thrusters', 'foroverbøjet roning med håndvægte', 'dødløft med håndvægte', 'udfald med håndvægte', 'gulvpres med håndvægte', 'etarms sving med håndvægt', 'mavebøjninger', 'hofteløft (glute bridge)', 'benløft', 'sakse', 'ben 10 cm over gulvet', 'cykelcrunch (bicycles)', 'russian twists', 'v-hold', 'v-ups', 'hollow hold', 'hollow rocks', 'dead bug', 'hæl-taps', 'omvendt crunch', 'toe touch', 'liggende knæløft', 'vinduesviskere', 'supermans', 'in-outs (siddende knæ-tuck)', 'smal armbøjning', 'planke med skulderklap', 'plank jacks', 'halv burpee', 'armbøjninger', 'squats', 'planke', 'mountain climbers', 'burpees', 'spraldemænd', 'høje knæ', 'spurt på stedet', 'jog', 'stående knæløft (march)', 'squathop', 'tuck jump', 'udfald frem (lunges)', 'springudfald', 'sidesquat', 'sideudfald', 'halv squat', 'fuld squat', 'skaters', 'lige slag', 'hooks', 'uppercuts', 'dybe slag', 'bagudfald', 'superman-træk på gulvet', 'hofteløft-hold', 'armbøjnings-hold halvvejs nede', 'armbøjninger på knæ', 'brede armbøjninger', 'diamant-armbøjninger', 'squat-hold', 'squat med pause i bund', 'squat med håndvægte', 'frontløft', 'lige slag med vægte', 'jab-cross', 'hårde 1-2 slag', 'konstante slag på sæk', 'hurtige fødder på stedet', 'løb på stedet', 'hælspark', 'stjernehop (star jump)', 'planke med knæ til albue', 'spiderman-planke', 'planke walkout', 'skulderblads-armbøjning (scapula push-up)', 'pop squats', 'halv squathop', 'sumo squat', 'smal squat', 'tåhævning', 'good mornings', 'rygbøjninger', 't-løft på maven', 'swimmers (svømmer på maven)', 'bagudhæv foroverbøjet med håndvægte', 'triceps kickback med håndvægte', 'push press med håndvægte', 'russian twists med håndvægt', 'woodchopper med håndvægt', 'halo med håndvægt', 'etbens dødløft med håndvægt', 'mavebøjning med pres over hovedet', 'isometrisk curl-hold i 90 grader', 'udfald med bicepscurl', 'squathop med håndvægte', 'vægsquat', 'sjip i almindeligt tempo', 'sjip i hurtigt tempo', 'sjip i roligt tempo', 'sjip baglæns', 'dobbeltsjip', 'sjip med høje knæløft', 'sjip med hælspark', 'sjip på ét ben', 'boksersjip', 'sjip med sprede og samle', 'sjip ski', 'sjip med krydsede arme', 'sjip i firkant', 'bøjet roning med power bar', 'skulderpres med power bar', 'curl med power bar', 'pres frem med power bar', 'thruster med medicinbold', 'medicinbold-slam', 'hop-hop-squat', 'armbøjninger på ét ben', 'v-crunch med hænderne i gulvet', 'klap under benene', 'hoftebøjerstræk i knæstående udfald', 'dips på skammel med strakte ben', 'dive bomber', 'planke med arm-reach', 'sideplanke med hofteløft', 'knæ til brystet liggende', 'hoftecirkler stående', 'y-t-w-løft på maven', 'gyngestol i planke', 'bulgarsk split squat', 'toyotas (squat-strækhop)', 'vægglid (wall slide)', 'mavevip', "farmer's walk med håndvægte", 'hurtige slag på sæk', 'hårde 1-2 på sæk', 'jab-cross-hook på sæk', 'hook-cross på sæk', 'smadr sækken', 'uppercuts på sæk', 'dybe slag på sæk', 'dybe hooks på sæk', 'hooks og uppercuts skiftevis på sæk', 'slip til siden', 'rul under', 'bagslag (backfist)'].concat(typeof HQNYE === 'undefined' ? [] : Object.keys(HQNYE));
 
   /* ---------- three.js og modellen ---------- */
+  /* Tungt arbejde deles i små bidder, så siden ikke går i stå, mens figuren gøres klar: en generator køres højst ca. 8 ms ad gangen */
+  const pust = () => document.hidden ? null : new Promise(r => setTimeout(r));
+  async function bidder(gen) { let t = performance.now(); for (;;) { const r = gen.next(); if (r.done) return r.value; if (performance.now() - t > 8) { await pust(); t = performance.now(); } } }
+  let fejl = false;
   async function load() {
     if (R) return R; if (busy) return busy;
     busy = (async () => {
       const THREE = await import('three'); T = THREE;
       const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js');
       const { OrbitControls } = await import('three/addons/controls/OrbitControls.js');
-      THREE.ColorManagement.legacyMode = false;
+      THREE.ColorManagement.legacyMode = false; await pust();
       const cv = document.getElementById('hq-cv');
       const renderer = new THREE.WebGLRenderer({ antialias: true, canvas: cv });
       renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.outputEncoding = THREE.sRGBEncoding; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
       renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
+      await pust();
       const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(30, 1, 0.1, 50);
       const ctl = new OrbitControls(cam, cv); ctl.enableDamping = true; ctl.minDistance = 1.2; ctl.maxDistance = 7; ctl.maxPolarAngle = 1.52;
       const hemi = new THREE.HemisphereLight(0xdfe8ff, 0x0d0d0d, 0.5); scene.add(hemi);
@@ -9795,18 +9802,22 @@ const HQ = (() => {
         const tx = new THREE.CanvasTexture(c); tx.encoding = THREE.sRGBEncoding; scene.background = tx; scene.userData.bg0 = tx; }
       scene.fog = new THREE.Fog(0x0d0d0d, 5, 10);
       const bin = atob(XBOT_B64), buf = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
+      await pust(); await bidder(UDSTYR.handskeTrin()); await pust(); /* handskernes form regnes ud på forhånd */
       const gltf = await new Promise((ok, bad) => new GLTFLoader().parse(buf.buffer, '', ok, bad));
       const man = gltf.scene; scene.add(man);
       man.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false;
         o.material = /Joints/.test(o.name) ? new THREE.MeshStandardMaterial({ color: 0xc8ff00, roughness: 0.35, emissive: 0x2a3500 }) : new THREE.MeshStandardMaterial({ color: 0x2a2d33, roughness: 0.42, metalness: 0.15 }); } });
+      for (const ts of [1, -1]) { UDSTYR.handske(THREE, ts); await pust(); }
       const P1 = lavPerson(man, scene), { Bn, bindPos, bindQ, bindL, fig, gloves, dbs, fist, palm } = P1;
       /* ting i rummet pr. øvelse (sp.scene): skammel { t: 'stool', x, z, w, h, d } og sandsæk { t: 'bag', x, z } */
       const props = new THREE.Group(); scene.add(props);
-      R = { fig, palm, props, gloves, dbs, fist, THREE, renderer, scene, cam, ctl, mat, key, man, Bn, bindPos, bindQ, bindL, D: P1.D, EX: alleEx(P1.D), lights: { hemi, key, rim, rim2, floor } };
-      mqSetup(); setLook();
+      await pust(); const EX = alleEx(P1.D); await pust();
+      R0 = { fig, palm, props, gloves, dbs, fist, THREE, renderer, scene, cam, ctl, mat, key, man, Bn, bindPos, bindQ, bindL, D: P1.D, EX, lights: { hemi, key, rim, rim2, floor } };
+      await bidder(mqSetup(R0)); await pust(); R = R0; setLook();
       new GLTFLoader().parse(buf.buffer.slice(0), '', g => { R.makkerGlb = g.scene; }, () => { });
       return R;
     })();
+    busy.catch(() => { fejl = true; });
     return busy;
   }
 
@@ -9852,6 +9863,16 @@ const HQ = (() => {
     g.setAttribute('aShort', g1.attributes.aShort); g.setAttribute('aGlow', new T.BufferAttribute(new Float32Array(g1.attributes.aGlow.array.length), 2)); P2.fig.mesh.material = hudMat({ uGlow: { value: new T.Color(0) }, uTime: { value: 0 } }, 0x5e6f86);
     R2 = { ...R, ...P2, mq: null, gear: null, rope: null, eks: null, thumb: null, erMakker: true }; return R2; }
   function somMakker(f) { const r = R, b = B; R = R2; B = B2; try { f(); } finally { R = r; B = b; } }
+  /* Lettere net til de små visninger: punkter i samme lille terning (16 mm på kroppen, 7 mm på hænder og fødder, 4 mm på hovedet) lægges sammen til ét af dem.
+     Kun listen over trekanter er ny; punkter, vægte og farver er de samme. I et hover-vindue er det ca. to skærmprikker. */
+  let letIx = null; function letNet(THREE, pos, F, SI, names) { if (letIx) return letIx;
+    const fin = names.map(n => /Head/.test(n) ? 230 : /Hand|Foot|Toe|Neck/.test(n) ? 140 : 0), n = pos.length / 3, til = new Uint16Array(n), M = new Map();
+    for (let i = 0; i < n; i++) { const f = fin[SI[i * 4]], s = f || 62, k = ((Math.floor(pos[i * 3] * s) + 512) * 1024 + Math.floor(pos[i * 3 + 1] * s) + 512) * 1024 + Math.floor(pos[i * 3 + 2] * s) + 512, q = (f ? -1 : 1) * k - (f ? 1 : 0); if (!M.has(q)) M.set(q, i); til[i] = M.get(q); }
+    const ud = []; for (let i = 0; i < F.length; i += 3) { const a = til[F[i]], b = til[F[i + 1]], c = til[F[i + 2]]; if (a !== b && b !== c && a !== c) ud.push(a, b, c); }
+    return (letIx = new THREE.BufferAttribute(new Uint16Array(ud), 1)); }
+  /* små visninger bruger det lette net og et mindre skyggekort; dialogen bruger det fulde */
+  let lille = null; function visning(x) { for (const r of [R, R2]) if (r) { const g = r.fig.mesh.geometry; if (g.index !== (x ? g.userData.let_ : g.userData.fuld)) g.setIndex(x ? g.userData.let_ : g.userData.fuld); }
+    if (lille === x) return; lille = x; const s = R.key.shadow; s.mapSize.setScalar(x ? 1024 : 2048); s.radius = x ? 2.5 : 5; if (s.map) { s.map.dispose(); s.map = null; } }
   /* ---------- figuren: pakket krop (FIG_B64, se src/figur-data.js) på X Bots knogler ---------- */
   function buildFig(THREE, Bn, man) {
     const raw = atob(FIG_B64), u8 = new Uint8Array(raw.length); for (let i = 0; i < raw.length; i++) u8[i] = raw.charCodeAt(i);
@@ -9865,6 +9886,7 @@ const HQ = (() => {
       const l = Math.hypot(x, y, z); nor[i * 3] = x / l; nor[i * 3 + 1] = y / l; nor[i * 3 + 2] = z / l; }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setIndex(new THREE.BufferAttribute(F, 1));
     g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(SI, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(SW, 4, true));
+    g.userData.fuld = g.index; g.userData.let_ = letNet(THREE, pos, F, SI, names);
     const mesh = new THREE.SkinnedMesh(g, new THREE.MeshStandardMaterial({ color: new THREE.Color(0.33, 0.345, 0.365), roughness: 0.62, metalness: 0 })); mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false;
     /* ledafstande: skuldre, hofter og hænder får figurens mål */
     const wq = (b) => b.getWorldQuaternion(new THREE.Quaternion()), wpos = (b) => b.getWorldPosition(new THREE.Vector3());
@@ -10255,7 +10277,7 @@ const HQ = (() => {
     'inderlår': { f: [-.03,.87,.045,.888,.07,.85,.052,.78,.045,.67,.02,.66,-.03,.75], b: [-.03,.85,.042,.842,.038,.74,.036,.66,-.03,.66] },
     'lægge': { b: [.03,.475,.1,.485,.155,.475,.185,.4,.165,.32,.135,.26,.115,.19,.095,.19,.075,.26,.05,.3,.02,.36], f: [.02,.46,.056,.45,.07,.38,.06,.3,.02,.3] }
   };
-  function mqSetup() {
+  function* mqSetup(R) {
     const THREE = T, s = R.bindPos.Hips.y / 1.043; /* målt på X Bots skelet (hofte 1,043 m); skaleres efter figurens hoftehøjde */
     const rund = (a) => { let p = []; for (let i = 0; i < a.length; i += 2) p.push([a[i], a[i + 1]]); for (let k = 0; k < 2; k++) p = p.flatMap((q, i) => { const r = p[(i + 1) % p.length]; return [[q[0] * .75 + r[0] * .25, q[1] * .75 + r[1] * .25], [q[0] * .25 + r[0] * .75, q[1] * .25 + r[1] * .75]]; }); return p; };
     const F = MUS.map(m => ['f', 'b'].filter(k => MFORM[m][k]).map(k => { const p = rund(MFORM[m][k]), xs = p.map(q => q[0]), ys = p.map(q => q[1]); return { d: k === 'f' ? 1 : -1, p, box: [Math.min(...xs) - .02, Math.max(...xs) + .02, Math.min(...ys) - .02, Math.max(...ys) + .02] }; }));
@@ -10265,18 +10287,18 @@ const HQ = (() => {
     const weights = (x, y, z, nz, W, o) => { for (let m = 0; m < F.length; m++) { let w = 0; for (const f of F[m]) { if (x < f.box[0] || x > f.box[1] || y < f.box[2] || y > f.box[3] || (f.d < 0 && y > 1.5 && z > .03)) continue; /* ikke under hagen */ w = Math.max(w, Math.min(.5 + afst(f.p, x, y) / .03, .5 + (nz * f.d + .12) * 1.6)); } W[o + m] = Math.min(1, w); } };
     R.mq = { meshes: [] };
     R.man.updateMatrixWorld(true); twistFig(T, R.Bn, R.fig); /* figuren hviler med armene ned; musklerne måles med armene ud til siden (T-stilling), som skelettet står i ved indlæsning */
-    R.fig.mesh.traverse(o => { if (!o.isSkinnedMesh) return; o.updateMatrixWorld(true); o.skeleton.update(); const pos = o.geometry.attributes.position, n = pos.count, W = new Float32Array(n * MUS.length), sh = new Float32Array(n), v = new THREE.Vector3(), P = new Float32Array(n * 3);
-      for (let i = 0; i < n; i++) { v.fromBufferAttribute(pos, i); o.boneTransform(i, v); v.applyMatrix4(o.matrixWorld); v.toArray(P, i * 3);
+    { const o = R.fig.mesh; o.updateMatrixWorld(true); o.skeleton.update(); const pos = o.geometry.attributes.position, n = pos.count, W = new Float32Array(n * MUS.length), sh = new Float32Array(n), v = new THREE.Vector3(), P = new Float32Array(n * 3);
+      for (let i = 0; i < n; i++) { if (i % 2000 === 1999) yield; v.fromBufferAttribute(pos, i); o.boneTransform(i, v); v.applyMatrix4(o.matrixWorld); v.toArray(P, i * 3);
         const y = v.y / s; sh[i] = Math.abs(v.x) / s < 0.24 ? Math.max(-1, Math.min(1, (y - 0.79) / 0.1, (1.078 - y) / 0.1)) : -1; } /* shorts: fra midt på låret til lige over hoften */
       const ix = o.geometry.index.array, nz = new Float32Array(n), nl = new Float32Array(n * 2); /* hudens retning i T-stillingen */
       for (let i = 0; i < ix.length; i += 3) { const [a, b, c] = [ix[i] * 3, ix[i + 1] * 3, ix[i + 2] * 3], ux = P[b] - P[a], uy = P[b + 1] - P[a + 1], uz = P[b + 2] - P[a + 2], vx = P[c] - P[a], vy = P[c + 1] - P[a + 1], vz = P[c + 2] - P[a + 2], X = uy * vz - uz * vy, Y = uz * vx - ux * vz, Z = ux * vy - uy * vx; for (const k of [a / 3, b / 3, c / 3]) { nz[k] += Z; nl[k * 2] += X; nl[k * 2 + 1] += Y; } }
       for (let i = 0; i < n; i++) nz[i] /= Math.hypot(nz[i], nl[i * 2], nl[i * 2 + 1]) || 1;
       /* retningen glattes over naboerne, så musklens kant hen over siden af kroppen ikke bliver takket */
-      for (let k = 0; k < 45; k++) { const a = new Float32Array(n), c = new Float32Array(n); for (let i = 0; i < ix.length; i += 3) { const q = nz[ix[i]] + nz[ix[i + 1]] + nz[ix[i + 2]]; for (let j = 0; j < 3; j++) { a[ix[i + j]] += q; c[ix[i + j]] += 3; } } for (let i = 0; i < n; i++) if (c[i]) nz[i] = a[i] / c[i]; }
-      for (let i = 0; i < n; i++) weights(Math.abs(P[i * 3]) / s, P[i * 3 + 1] / s, P[i * 3 + 2], nz[i], W, i * MUS.length);
+      for (let k = 0; k < 45; k++) { yield; const a = new Float32Array(n), c = new Float32Array(n); for (let i = 0; i < ix.length; i += 3) { const q = nz[ix[i]] + nz[ix[i + 1]] + nz[ix[i + 2]]; for (let j = 0; j < 3; j++) { a[ix[i + j]] += q; c[ix[i + j]] += 3; } } for (let i = 0; i < n; i++) if (c[i]) nz[i] = a[i] / c[i]; }
+      for (let i = 0; i < n; i++) if (i % 1000 === 999 && (yield), true) weights(Math.abs(P[i * 3]) / s, P[i * 3 + 1] / s, P[i * 3 + 2], nz[i], W, i * MUS.length);
       o.geometry.setAttribute('aGlow', new THREE.BufferAttribute(new Float32Array(n * 2), 2)); o.geometry.setAttribute('aShort', new THREE.BufferAttribute(sh, 1));
       const U = { uGlow: { value: new THREE.Color(0xf50a06) }, uTime: { value: 0 } };
-      const m = hudMat(U); R.mq.meshes.push({ o, W, P, s, n, m0: o.material, m1: m, U }); });
+      const m = hudMat(U); R.mq.meshes.push({ o, W, P, s, n, m0: o.material, m1: m, U }); }
   }
   /* huden: shorts, røde muskler og kantlys */
   function hudMat(U, farve = 0x8f939a) { const THREE = T, m = new THREE.MeshStandardMaterial({ color: farve, roughness: 0.6, metalness: 0 });
@@ -10288,7 +10310,10 @@ const HQ = (() => {
     return m; }
   function mqLabel(name) { const el = document.getElementById('hq-m'); if (el) { el.innerHTML = musForklaring(name); el.hidden = !el.innerHTML; } }
   function mqApply(name) { if (!R || !R.mq) return; const M = muskler(name) || { hoved: [], hjaelp: [] }, a1 = M.hoved.map(k => MI[k]), a2 = M.hjaelp.map(k => MI[k]), N = MUS.length;
-    for (const q of R.mq.meshes) { const a = q.o.geometry.attributes.aGlow; for (let i = 0; i < q.n; i++) { let x = 0, y = 0; for (const k of a1) x = Math.max(x, q.W[i * N + k]); for (const k of a2) y = Math.max(y, q.W[i * N + k]); a.array[i * 2] = x; a.array[i * 2 + 1] = y; } a.needsUpdate = true; } }
+    for (const q of R.mq.meshes) { /* farverne for de seneste otte øvelser gemmes, så skift mellem figurerne i et vindue ikke regner og sender dem igen */
+      q.gemt = q.gemt || new Map(); let a = q.gemt.get(name); if (a) { q.gemt.delete(name); q.gemt.set(name, a); q.o.geometry.setAttribute('aGlow', a); continue; }
+      if (q.gemt.size < 8) a = new T.BufferAttribute(new Float32Array(q.n * 2), 2); else { const k = q.gemt.keys().next().value; a = q.gemt.get(k); q.gemt.delete(k); } q.gemt.set(name, a); q.o.geometry.setAttribute('aGlow', a);
+      for (let i = 0; i < q.n; i++) { let x = 0, y = 0; for (const k of a1) x = Math.max(x, q.W[i * N + k]); for (const k of a2) y = Math.max(y, q.W[i * N + k]); a.array[i * 2] = x; a.array[i * 2 + 1] = y; } a.needsUpdate = true; } }
   function setLook() { const L = R.lights, THREE = T; for (const q of R.mq.meshes) q.o.material = q.m1;
     const c = document.createElement('canvas'); c.width = c.height = 512; const g = c.getContext('2d'), q = g.createLinearGradient(0, 0, 0, 512); q.addColorStop(0, '#2a2e35'); q.addColorStop(0.6, '#16181c'); q.addColorStop(1, '#0c0d10'); g.fillStyle = q; g.fillRect(0, 0, 512, 512);
     const r = g.createRadialGradient(256, 230, 20, 256, 230, 300); r.addColorStop(0, 'rgba(160,180,215,.10)'); r.addColorStop(1, 'rgba(160,180,215,0)'); g.fillStyle = r; g.fillRect(0, 0, 512, 512);
@@ -10325,7 +10350,7 @@ const HQ = (() => {
     for (let k = 0; k < 48; k++, f *= 1.03) { c.position.copy(g).addScaledVector(d, f); c.lookAt(g); c.updateMatrixWorld(true); if (B.pts.every(p => { q.copy(p).project(c); return Math.abs(q.x) < 0.9 && Math.abs(q.y) < 0.9; })) break; }
     return (sp.fit[key] = f); }
   function show(name) {
-    cur = name; applied = null; apply(name); const sp = R.EX[name]; for (const k in st) delete st[k]; t0 = performance.now(); tAcc = 0;
+    cur = name; applied = null; apply(name); visning(false); const sp = R.EX[name]; for (const k in st) delete st[k]; t0 = performance.now(); tAcc = 0;
     const f = camFit(sp, R.cam.aspect || 1); /* smal skærm: kameraet længere væk, så hele figuren er med */
     R.cam.position.set(...sp.cam.p.map((x, i) => sp.cam.t[i] + (x - sp.cam.t[i]) * f)); R.ctl.target.set(...sp.cam.t); R.ctl.update();
     const e = (typeof OEV === 'function' ? OEV() : []).find(x => x.n.toLowerCase() === name);
@@ -10338,26 +10363,29 @@ const HQ = (() => {
     const dpr = Math.min(devicePixelRatio || 1, 2), W = Math.round(w * dpr), H = Math.round(h * dpr);
     let cv = el.firstElementChild; if (!cv || !cv.classList.contains('hq3')) { el.innerHTML = '<canvas class="fig3d hq3"></canvas>'; cv = el.firstElementChild; }
     if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; cv.style.width = w + 'px'; cv.style.height = h + 'px'; }
-    apply(name); camFit(R.EX[name], w / h); poseAt(time); bagFx(time);
+    apply(name); visning(true); camFit(R.EX[name], w / h); poseAt(time); bagFx(time);
     const rd = R.renderer, sz = rd.getSize(new T.Vector2()); if (rd.getPixelRatio() !== 1) rd.setPixelRatio(1); if (sz.x !== W || sz.y !== H) rd.setSize(W, H, false);
     const sp = R.EX[name], cam = R.cam; cam.aspect = w / h; cam.updateProjectionMatrix(); const f = camFit(sp, w / h);
     cam.position.set(...sp.cam.p.map((x, i) => sp.cam.t[i] + (x - sp.cam.t[i]) * f)); cam.lookAt(...sp.cam.t);
     rd.render(R.scene, cam); const ctx = cv.getContext('2d'); ctx.clearRect(0, 0, W, H); ctx.drawImage(rd.domElement, 0, 0, W, H, 0, 0, W, H);
     return true;
   }
-  let warmed = false; const warm = () => { if (!warmed) { warmed = true; load().catch(() => { }); } };
+  /* hentes i ro og mag, kort efter siden er åbnet (se nederst i ui.js), og ét billede tegnes på forhånd, så grafikken er klar til første hover */
+  let warmed = false, klar = false; const warm = () => { if (!warmed) { warmed = true; load().then(async () => { /* grafikken gøres klar i fire trin: tom scene, gulv, måtte og figur */
+    const el = document.createElement('div'), ting = [R.lights.floor, R.mat, R.fig.mesh]; ting.forEach(o => { o.visible = false; });
+    try { for (const o of [null, ...ting]) { if (o) o.visible = true; await pust(); if (document.getElementById('hq').open) break; draw(el, 'squats', 0, 150, 110); await pust(); } } finally { ting.forEach(o => { o.visible = true; }); klar = true; } }).catch(() => { }); } };
   /* navnet på øvelsens nye figur, også for andre skrivemåder ("Armbøjninger (3/8)" osv.) */
   const nameOf = (n) => { const k = String(n || '').trim().toLowerCase(); if (NAMES.includes(k)) return k; const c = typeof OVCANON === 'function' ? OVCANON(k) : null; return c && NAMES.includes(c) ? c : null; };
   async function open(name) {
     const dlg = document.getElementById('hq'); if (!dlg.open) dlg.showModal();
     document.getElementById('hq-load').hidden = false;
     try { await load(); } catch (e) { document.getElementById('hq-load').textContent = 'Figuren kunne ikke hentes. Den kræver net første gang.'; return; }
-    document.getElementById('hq-load').hidden = true;
+    document.getElementById('hq-load').hidden = true; klar = true;
     size(); show(name || cur || NAMES[0]); cancelAnimationFrame(raf); t0 = performance.now(); frame();
   }
   function close() { cancelAnimationFrame(raf); raf = 0; }
   function setSpeed(x) { speed = x; const o = document.getElementById('hq-spv'); if (o) o.textContent = Math.round(x * 100) + ' %'; }
-  return { open, close, show, setSpeed, NAMES, draw, warm, nameOf, ok: () => !!R, get R() { return R; }, paused: null, report: () => { const o = {}; for (const n of ['LeftHand', 'RightHand', 'LeftToe_End', 'RightToe_End', 'LeftFoot', 'RightFoot', 'LeftLeg', 'RightLeg', 'Head', 'Hips']) o[n] = +R.Bn[n].getWorldPosition(new T.Vector3()).y.toFixed(3); return o; } };
+  return { open, close, show, setSpeed, NAMES, draw, warm, nameOf, ok: () => !!R && klar, get fejl() { return fejl; }, get R() { return R; }, paused: null, report: () => { const o = {}; for (const n of ['LeftHand', 'RightHand', 'LeftToe_End', 'RightToe_End', 'LeftFoot', 'RightFoot', 'LeftLeg', 'RightLeg', 'Head', 'Hips']) o[n] = +R.Bn[n].getWorldPosition(new T.Vector3()).y.toFixed(3); return o; } };
 })();
 /* ===== 3D-figuren (prøve): en rigtig 3D-person tegnet med three.js =====
    Bruger nøjagtig samme bevægelser som AN3 (anim3d.js): AN3.at + AN3.solve giver leddenes placering i rummet,
@@ -10565,13 +10593,22 @@ const FIG3D = (() => {
     const ctx = cv.getContext('2d'); ctx.clearRect(0, 0, W, H); ctx.drawImage(S.R.domElement, 0, 0, W, H, 0, 0, W, H);
   }
   return {
-    get on() { return on; }, set on(x) { on = !!x; try { localStorage.setItem('bx.fig3d', on ? '1' : '0'); } catch (e) { } if (on) load(); },
+    get on() { return on; }, set on(x) { on = !!x; try { localStorage.setItem('bx.fig3d', on ? '1' : '0'); } catch (e) { } },
     ready, draw, load, get state() { return S.state; }
   };
 })();
+/* Takten for figurerne i et vindue: højst 30 billeder i sekundet pr. figur og én figur ad gangen. Tager et billede lang tid at tegne
+   (også på grafikkortet: så kommer næste skærmbillede for sent), ventes der tilsvarende længere, så siden altid har tid til mus og rulning. */
+function figTakt() {
+  let i = 0, naeste = 0, sidst = 0, tegnet = false, last = 0;
+  return (n, now, put) => {
+    if (tegnet) { last = last * 0.7 + Math.max(0, now - sidst - 17) * 0.3; tegnet = false; } sidst = now;
+    if (!n || now < naeste) return; const t = performance.now(); put(i++ % n); const brugt = performance.now() - t;
+    tegnet = true; naeste = now + Math.min(400, Math.max(32 / n, 1.5 * Math.max(brugt > 6 ? brugt : 0, last)) - 2); };
+}
 /* Tegn en animation ind i et element: den nye figur i høj kvalitet (HQ), hvis øvelsen er lavet i den, ellers 3D-figuren, når den er slået til og klar, ellers SVG-figuren. */
 function anPut(el, B, time, w, h) {
-  if (B && B.hq && FIG3D.on && typeof HQ !== 'undefined') { if (HQ.ok()) { try { if (HQ.draw(el, B.hq, time, w || 310, h || 230)) { el.classList.add('hq-on'); return; } } catch (e) { console.warn('HQ-figur', e); } } else HQ.warm(); } /* den nye figur, når den er hentet; indtil da den gamle */
+  if (B && B.hq && FIG3D.on && typeof HQ !== 'undefined') { if (HQ.ok()) { try { if (HQ.draw(el, B.hq, time, w || 310, h || 230)) { el.classList.add('hq-on'); return; } } catch (e) { console.warn('HQ-figur', e); } } else if (!HQ.fejl) { HQ.warm(); el.classList.remove('hq-on'); el.innerHTML = anSvg(B, time, w, h); return; } } /* den nye figur, når den er hentet; indtil da den tegnede (den gamle 3D-figur bruges kun, hvis den nye ikke kan hentes) */
   el.classList.remove('hq-on'); /* forklaringen til det røde (.mus) vises kun sammen med den nye figur */
   if (B && B.three && FIG3D.ready()) { try { FIG3D.draw(el, B, time, w || 310, h || 230); return; } catch (e) { console.warn('3D-figur', e); } }
   el.innerHTML = anSvg(B, time, w, h);
@@ -10943,7 +10980,7 @@ function demoShow(n, anchorEl) {
   box.hidden = false; DEMO.el = anchorEl;
   tipPlace(box, anchorEl);
   if (reduceMotion()) { DEMO.holder.innerHTML = [0, .3, .6].map(f => anSvg(B, B.tot * f, 110, 90)).join(''); return; }
-  if (!DEMO.raf) { const loop = (now) => { if (box.hidden) { DEMO.raf = 0; return; } const on = DEMO.holder.classList.contains('hq-on'); anPut(DEMO.holder, DEMO.B, (now - DEMO.t0) / 1000); if (on !== DEMO.holder.classList.contains('hq-on') && DEMO.el) tipPlace(box, DEMO.el); /* forklaringen kom til eller forsvandt, så højden er ny */ DEMO.raf = requestAnimationFrame(loop); }; DEMO.raf = requestAnimationFrame(loop); }
+  if (!DEMO.raf) { const takt = figTakt(); let vist = null; const loop = (now) => { if (box.hidden) { DEMO.raf = 0; return; } const on = DEMO.holder.classList.contains('hq-on'); const put = () => anPut(DEMO.holder, DEMO.B, (now - DEMO.t0) / 1000); if (vist !== DEMO.holder) { vist = DEMO.holder; put(); } else takt(1, now, put); if (on !== DEMO.holder.classList.contains('hq-on') && DEMO.el) tipPlace(box, DEMO.el); /* forklaringen kom til eller forsvandt, så højden er ny */ DEMO.raf = requestAnimationFrame(loop); }; DEMO.raf = requestAnimationFrame(loop); }
 }
 /* Hover-vindue for en RUTINE: hvad den går ud på (opsætning, tid, øvelserne) og tre små animationer af de første øvelser. */
 const RDEMO = { id: null, el: null, raf: 0, t0: 0, Bs: [], holders: [] };
@@ -10961,15 +10998,18 @@ function rutShow(id, anchorEl) {
   box.hidden = false; RDEMO.el = anchorEl;
   tipPlace(box, anchorEl);
   if (reduceMotion()) { RDEMO.holders.forEach((h, i) => { h.innerHTML = anSvg(RDEMO.Bs[i], RDEMO.Bs[i].tot * 0.3, 150, 110); }); return; }
-  if (!RDEMO.raf) { const loop = (now) => { if (box.hidden) { RDEMO.raf = 0; return; } const tt = (now - RDEMO.t0) / 1000; const on = box.querySelectorAll('.hq-on').length; RDEMO.holders.forEach((h, i) => { anPut(h, RDEMO.Bs[i], tt, 150, 110); }); if (on !== box.querySelectorAll('.hq-on').length && RDEMO.el) tipPlace(box, RDEMO.el); if (RDEMO.scene && RDEMO.scene.paths.length) { const sv = SK.svg(RDEMO.scene, tt, 356); RDEMO.mapSvg.outerHTML = sv; RDEMO.mapSvg = RDEMO.map.firstChild; } RDEMO.raf = requestAnimationFrame(loop); }; RDEMO.raf = requestAnimationFrame(loop); }
+  if (!RDEMO.raf) { const takt = figTakt(); let kort = 0; const loop = (now) => { if (box.hidden) { RDEMO.raf = 0; return; } const tt = (now - RDEMO.t0) / 1000; const on = box.querySelectorAll('.hq-on').length; const put = (i) => anPut(RDEMO.holders[i], RDEMO.Bs[i], tt, 150, 110), tom = RDEMO.holders.findIndex(h => !h.firstChild); if (tom >= 0) put(tom); else takt(RDEMO.holders.length, now, put); if (on !== box.querySelectorAll('.hq-on').length && RDEMO.el) tipPlace(box, RDEMO.el); if (RDEMO.scene && RDEMO.scene.paths.length && now - kort > 31) { kort = now; const sv = SK.svg(RDEMO.scene, tt, 356); RDEMO.mapSvg.outerHTML = sv; RDEMO.mapSvg = RDEMO.map.firstChild; } RDEMO.raf = requestAnimationFrame(loop); }; RDEMO.raf = requestAnimationFrame(loop); }
 }
 function rutHide() { const box = document.getElementById('rdemo'); if (box) box.hidden = true; RDEMO.el = null; RDEMO.id = null; }
-document.addEventListener('mouseover', (e) => { const t = e.target.closest && e.target.closest('[data-rut]'); if (t) rutShow(t.dataset.rut, t); else if (RDEMO.el && !e.target.closest('#rdemo')) rutHide(); });
+/* Vinduet kommer først, når musen har hvilet et øjeblik, så det ikke åbner og lukker igen og igen, mens man ruller eller fører musen hen over siden */
+const HVIL = { ex: 0, rut: 0 };
+function hvil(k, t, vis) { clearTimeout(HVIL[k]); HVIL[k] = setTimeout(() => { if (t.isConnected && t.matches(':hover')) vis(); }, 110); }
+document.addEventListener('mouseover', (e) => { const t = e.target.closest && e.target.closest('[data-rut]'); clearTimeout(HVIL.rut); if (t) { if (RDEMO.el !== t) hvil('rut', t, () => rutShow(t.dataset.rut, t)); } else if (RDEMO.el && !e.target.closest('#rdemo')) rutHide(); });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') rutHide(); });
 window.addEventListener('scroll', rutHide, { passive: true });
-function demoHide() { const box = document.getElementById('demo'); if (box) box.hidden = true; DEMO.el = null; DEMO.n = null; }
-document.addEventListener('mouseover', (e) => { const t = e.target.closest && e.target.closest('[data-ex]'); if (t) demoShow(t.dataset.ex, t); else if (DEMO.el && !e.target.closest('#demo') && !e.target.closest('[data-play]')) demoHide(); });
-document.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('[data-play]'); if (b) { e.preventDefault(); e.stopPropagation(); const open = !document.getElementById('demo').hidden && DEMO.el === b; if (open) demoHide(); else demoShow(b.dataset.play, b); return; } if (!e.target.closest('#demo')) demoHide(); }, true);
+function demoHide() { const box = document.getElementById('demo'); if (box) box.hidden = true; DEMO.el = null; DEMO.n = null; DEMO.fast = false; } /* fast: åbnet med ▶, så vinduet bliver, til man trykker et andet sted, ruller eller peger på en anden øvelse */
+document.addEventListener('mouseover', (e) => { const t = e.target.closest && e.target.closest('[data-ex]'); clearTimeout(HVIL.ex); if (t) { if (DEMO.el !== t) hvil('ex', t, () => { DEMO.fast = false; demoShow(t.dataset.ex, t); }); } else if (DEMO.el && !DEMO.fast && !e.target.closest('#demo') && !e.target.closest('[data-play]')) demoHide(); });
+document.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('[data-play]'); if (b) { e.preventDefault(); e.stopPropagation(); const open = !document.getElementById('demo').hidden && DEMO.el === b; clearTimeout(HVIL.ex); if (open) demoHide(); else { demoShow(b.dataset.play, b); DEMO.fast = true; } return; } if (!e.target.closest('#demo')) demoHide(); }, true);
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') demoHide(); });
 window.addEventListener('scroll', demoHide, { passive: true });
 
@@ -11038,7 +11078,6 @@ $('rand').addEventListener('submit', (e) => { e.preventDefault(); randomProgram(
 $('btn-random').addEventListener('click', randomProgram);
 $('btn-fill').addEventListener('click', fillRest);
 $('fig3d').checked = FIG3D.on; $('fig3d').addEventListener('change', (e) => { FIG3D.on = e.target.checked; toast(FIG3D.on ? '3D-figuren er slået til. Hold musen over en øvelse for at se den.' : 'Den tegnede figur bruges igen.'); });
-if (FIG3D.on) setTimeout(() => FIG3D.load(), 1500); /* hentes i baggrunden, så den er klar, når man holder musen over en øvelse */
 $('btn-fillrand').addEventListener('click', fillRandom);
 $('btn-clear').addEventListener('click', clearProgram);
 $('btn-run').addEventListener('click', () => openTimer(null));
@@ -11449,7 +11488,7 @@ function pkMapHtml(m, inst) { let scene = null; try { scene = SK.scene(m, inst);
 function pkMapRun() {
   if (PKMAP.raf) cancelAnimationFrame(PKMAP.raf); PKMAP.raf = 0; PKMAP.t0 = performance.now();
   const box = $('pk-detail'), sc = PKMAP.scene; if (!sc || !sc.paths.length || reduceMotion()) return;
-  const loop = (now) => { const holder = box.querySelector('.pk-map'); if (!holder || !$('picker').open || PKMAP.scene !== sc) { PKMAP.raf = 0; return; } holder.firstChild.outerHTML = SK.svg(sc, (now - PKMAP.t0) / 1000, 420); PKMAP.raf = requestAnimationFrame(loop); };
+  let sidst = 0; const loop = (now) => { const holder = box.querySelector('.pk-map'); if (!holder || !$('picker').open || PKMAP.scene !== sc) { PKMAP.raf = 0; return; } if (now - sidst > 31) { sidst = now; holder.firstChild.outerHTML = SK.svg(sc, (now - PKMAP.t0) / 1000, 420); } PKMAP.raf = requestAnimationFrame(loop); };
   PKMAP.raf = requestAnimationFrame(loop);
 }
 function showDetail(id) { if (!id || PKR.cur === id || !BYID[id]) return; PKR.cur = id; $('pk-detail').innerHTML = detailHtml(id); $('pk-detail').scrollTop = 0; pkMapRun(); }
@@ -11738,6 +11777,7 @@ document.addEventListener('pointerdown', (e) => {
   const glowSize = () => { gc.width = Math.max(40, Math.round(innerWidth / 10)); gc.height = Math.max(40, Math.round(innerHeight / 10)); glow(performance.now()); };
   glowSize(); addEventListener('resize', glowSize, { passive: true }); if (reduceMotion()) return;
   const busy = () => document.hidden || !$('timer').hidden || !$('ed').hidden || !!document.querySelector('dialog[open]');
+  const figur = () => !$('demo').hidden || !$('rdemo').hidden; /* et hover-vindue er åbent: baggrunden går på halv fart, og målingen holder pause */
   let level = 0, n = 0, tN = 0, slow = 0; /* 0 = 30 billeder/sek., 1 = 15, 2 = stille */
   const ctx = c.getContext('2d'); let W = 0, H = 0, dots = [], orbs = [], flashes = [], last = 0, nextFlash = 0;
   const N = () => Math.round(Math.min(110, Math.max(40, innerWidth * innerHeight / 16000)));
@@ -11748,8 +11788,8 @@ document.addEventListener('pointerdown', (e) => {
   function frame(t) {
     if (level > 1) return; if (busy()) { tN = 0; setTimeout(() => requestAnimationFrame(frame), 250); return; } requestAnimationFrame(frame);
     /* måler, om maskinen følger med: tre målinger i træk à 1,5 sek. med under 24 billeder/sek. sætter baggrunden et trin ned */
-    if (!tN) { tN = t; n = 0; } n++; if (t - tN > 1500) { slow = n / (t - tN) * 1000 < 24 ? slow + 1 : 0; tN = t; n = 0; if (slow > 2) { slow = 0; level++; } }
-    if (t - last < (level ? 62 : 30)) return; const dt = Math.min(3, (t - last) / 33); last = t; glow(t); ctx.clearRect(0, 0, W, H);
+    const fig = figur(); if (!tN || fig) { tN = t; n = 0; } n++; if (t - tN > 1500) { slow = n / (t - tN) * 1000 < 24 ? slow + 1 : 0; tN = t; n = 0; if (slow > 2) { slow = 0; level++; } }
+    if (t - last < (level || fig ? 62 : 30)) return; const dt = Math.min(3, (t - last) / 33); last = t; glow(t); ctx.clearRect(0, 0, W, H);
     /* lyskugler */
     for (const o of orbs) { o.x += o.vx * dt; o.y += o.vy * dt + Math.sin(t / 4000 + o.p) * .15; if (o.x < -150 || o.x > W + 150 || o.y < -150) Object.assign(o, mkOrb(false));
       const g = ctx.createRadialGradient(o.x, o.y, 0, o.x, o.y, o.r); const pulse = .8 + .2 * Math.sin(t / 2600 + o.p); g.addColorStop(0, col(o.g, o.a * pulse)); g.addColorStop(1, col(o.g, 0)); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(o.x, o.y, o.r, 0, Math.PI * 2); ctx.fill(); }
@@ -11766,6 +11806,9 @@ document.addEventListener('pointerdown', (e) => {
   }
   size(); addEventListener('resize', size, { passive: true }); requestAnimationFrame(frame);
 })();
+
+/* 3D-figuren gøres klar i små bidder, når siden har været åben et øjeblik, så første hover ikke går i stå */
+if (!reduceMotion()) addEventListener('load', () => setTimeout(() => { if (FIG3D.on) HQ.warm(); }, 2500));
 
 /* ---------- timer ---------- */
 const T = { segs: [], i: 0, left: 0, run: false, last: 0, shown: -1, sound: true, iv: 0, wait: '', ac: null, wl: null };
@@ -11784,7 +11827,7 @@ const TA = { key: null, raf: 0 };
 function timerAnim(k) {
   const el = $('t-anim'); if (!el) return; if (k === TA.key) return; TA.key = k; el.hidden = !k; $('t-mus').innerHTML = k && k.hq ? musForklaring(k.hq) : ''; if (!k) { el.classList.remove('hq-on'); return; }
   if (reduceMotion()) { el.innerHTML = anSvg(k, 0, 220, 170); return; }
-  if (!TA.raf) { const t0 = performance.now(), loop = (now) => { if ($('timer').hidden || !TA.key) { TA.raf = 0; return; } anPut(el, TA.key, (now - t0) / 1000, 220, 170); TA.raf = requestAnimationFrame(loop); }; TA.raf = requestAnimationFrame(loop); }
+  if (!TA.raf) { const takt = figTakt(), t0 = performance.now(), loop = (now) => { if ($('timer').hidden || !TA.key) { TA.raf = 0; return; } takt(1, now, () => anPut(el, TA.key, (now - t0) / 1000, 220, 170)); TA.raf = requestAnimationFrame(loop); }; TA.raf = requestAnimationFrame(loop); }
 }
 function closeTimer() { TA.key = null; pause(); $('timer').hidden = true; document.body.style.overflow = ''; }
 async function play() {

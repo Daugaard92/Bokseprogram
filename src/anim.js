@@ -365,7 +365,7 @@ function demoShow(n, anchorEl) {
   box.hidden = false; DEMO.el = anchorEl;
   tipPlace(box, anchorEl);
   if (reduceMotion()) { DEMO.holder.innerHTML = [0, .3, .6].map(f => anSvg(B, B.tot * f, 110, 90)).join(''); return; }
-  if (!DEMO.raf) { const loop = (now) => { if (box.hidden) { DEMO.raf = 0; return; } const on = DEMO.holder.classList.contains('hq-on'); anPut(DEMO.holder, DEMO.B, (now - DEMO.t0) / 1000); if (on !== DEMO.holder.classList.contains('hq-on') && DEMO.el) tipPlace(box, DEMO.el); /* forklaringen kom til eller forsvandt, så højden er ny */ DEMO.raf = requestAnimationFrame(loop); }; DEMO.raf = requestAnimationFrame(loop); }
+  if (!DEMO.raf) { const takt = figTakt(); let vist = null; const loop = (now) => { if (box.hidden) { DEMO.raf = 0; return; } const on = DEMO.holder.classList.contains('hq-on'); const put = () => anPut(DEMO.holder, DEMO.B, (now - DEMO.t0) / 1000); if (vist !== DEMO.holder) { vist = DEMO.holder; put(); } else takt(1, now, put); if (on !== DEMO.holder.classList.contains('hq-on') && DEMO.el) tipPlace(box, DEMO.el); /* forklaringen kom til eller forsvandt, så højden er ny */ DEMO.raf = requestAnimationFrame(loop); }; DEMO.raf = requestAnimationFrame(loop); }
 }
 /* Hover-vindue for en RUTINE: hvad den går ud på (opsætning, tid, øvelserne) og tre små animationer af de første øvelser. */
 const RDEMO = { id: null, el: null, raf: 0, t0: 0, Bs: [], holders: [] };
@@ -383,14 +383,17 @@ function rutShow(id, anchorEl) {
   box.hidden = false; RDEMO.el = anchorEl;
   tipPlace(box, anchorEl);
   if (reduceMotion()) { RDEMO.holders.forEach((h, i) => { h.innerHTML = anSvg(RDEMO.Bs[i], RDEMO.Bs[i].tot * 0.3, 150, 110); }); return; }
-  if (!RDEMO.raf) { const loop = (now) => { if (box.hidden) { RDEMO.raf = 0; return; } const tt = (now - RDEMO.t0) / 1000; const on = box.querySelectorAll('.hq-on').length; RDEMO.holders.forEach((h, i) => { anPut(h, RDEMO.Bs[i], tt, 150, 110); }); if (on !== box.querySelectorAll('.hq-on').length && RDEMO.el) tipPlace(box, RDEMO.el); if (RDEMO.scene && RDEMO.scene.paths.length) { const sv = SK.svg(RDEMO.scene, tt, 356); RDEMO.mapSvg.outerHTML = sv; RDEMO.mapSvg = RDEMO.map.firstChild; } RDEMO.raf = requestAnimationFrame(loop); }; RDEMO.raf = requestAnimationFrame(loop); }
+  if (!RDEMO.raf) { const takt = figTakt(); let kort = 0; const loop = (now) => { if (box.hidden) { RDEMO.raf = 0; return; } const tt = (now - RDEMO.t0) / 1000; const on = box.querySelectorAll('.hq-on').length; const put = (i) => anPut(RDEMO.holders[i], RDEMO.Bs[i], tt, 150, 110), tom = RDEMO.holders.findIndex(h => !h.firstChild); if (tom >= 0) put(tom); else takt(RDEMO.holders.length, now, put); if (on !== box.querySelectorAll('.hq-on').length && RDEMO.el) tipPlace(box, RDEMO.el); if (RDEMO.scene && RDEMO.scene.paths.length && now - kort > 31) { kort = now; const sv = SK.svg(RDEMO.scene, tt, 356); RDEMO.mapSvg.outerHTML = sv; RDEMO.mapSvg = RDEMO.map.firstChild; } RDEMO.raf = requestAnimationFrame(loop); }; RDEMO.raf = requestAnimationFrame(loop); }
 }
 function rutHide() { const box = document.getElementById('rdemo'); if (box) box.hidden = true; RDEMO.el = null; RDEMO.id = null; }
-document.addEventListener('mouseover', (e) => { const t = e.target.closest && e.target.closest('[data-rut]'); if (t) rutShow(t.dataset.rut, t); else if (RDEMO.el && !e.target.closest('#rdemo')) rutHide(); });
+/* Vinduet kommer først, når musen har hvilet et øjeblik, så det ikke åbner og lukker igen og igen, mens man ruller eller fører musen hen over siden */
+const HVIL = { ex: 0, rut: 0 };
+function hvil(k, t, vis) { clearTimeout(HVIL[k]); HVIL[k] = setTimeout(() => { if (t.isConnected && t.matches(':hover')) vis(); }, 110); }
+document.addEventListener('mouseover', (e) => { const t = e.target.closest && e.target.closest('[data-rut]'); clearTimeout(HVIL.rut); if (t) { if (RDEMO.el !== t) hvil('rut', t, () => rutShow(t.dataset.rut, t)); } else if (RDEMO.el && !e.target.closest('#rdemo')) rutHide(); });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') rutHide(); });
 window.addEventListener('scroll', rutHide, { passive: true });
-function demoHide() { const box = document.getElementById('demo'); if (box) box.hidden = true; DEMO.el = null; DEMO.n = null; }
-document.addEventListener('mouseover', (e) => { const t = e.target.closest && e.target.closest('[data-ex]'); if (t) demoShow(t.dataset.ex, t); else if (DEMO.el && !e.target.closest('#demo') && !e.target.closest('[data-play]')) demoHide(); });
-document.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('[data-play]'); if (b) { e.preventDefault(); e.stopPropagation(); const open = !document.getElementById('demo').hidden && DEMO.el === b; if (open) demoHide(); else demoShow(b.dataset.play, b); return; } if (!e.target.closest('#demo')) demoHide(); }, true);
+function demoHide() { const box = document.getElementById('demo'); if (box) box.hidden = true; DEMO.el = null; DEMO.n = null; DEMO.fast = false; } /* fast: åbnet med ▶, så vinduet bliver, til man trykker et andet sted, ruller eller peger på en anden øvelse */
+document.addEventListener('mouseover', (e) => { const t = e.target.closest && e.target.closest('[data-ex]'); clearTimeout(HVIL.ex); if (t) { if (DEMO.el !== t) hvil('ex', t, () => { DEMO.fast = false; demoShow(t.dataset.ex, t); }); } else if (DEMO.el && !DEMO.fast && !e.target.closest('#demo') && !e.target.closest('[data-play]')) demoHide(); });
+document.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('[data-play]'); if (b) { e.preventDefault(); e.stopPropagation(); const open = !document.getElementById('demo').hidden && DEMO.el === b; clearTimeout(HVIL.ex); if (open) demoHide(); else { demoShow(b.dataset.play, b); DEMO.fast = true; } return; } if (!e.target.closest('#demo')) demoHide(); }, true);
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') demoHide(); });
 window.addEventListener('scroll', demoHide, { passive: true });

@@ -108,13 +108,15 @@ const UDSTYR = (() => {
     const kg = Math.min(1, Math.max(0, (0.05 - z) / 0.05)), hand = blid(krop, tom, 0.011 + 0.024 * kg); /* tommelfingeren er syet fast ved roden og fri foran */
     const u = Math.min(1, Math.max(0, (-0.022 - z) / 0.07)), rm = 0.0445 + 0.0145 * u, man = -blid(rm - Math.hypot(x, (y + 0.007) / 0.9), 0.0395 - Math.abs(z + 0.0545), 0.01);
     return blid(hand, man, 0.014); }
-  let hnet = null; function hfNet() { if (hnet) return hnet;
+  /* regnes i trin (yield), så siden ikke går i stå imens; hfNet() tager alle trin på én gang */
+  let hnet = null; function hfNet() { const g = handskeTrin(); let r; do r = g.next(); while (!r.done); return r.value; }
+  function* handskeTrin() { if (hnet) return hnet;
     const h = 0.0045, o = [-0.078, -0.13, -0.12], n = [42, 41, 64], F = new Float32Array(n[0] * n[1] * n[2]), ix = (i, j, k) => i + n[0] * (j + n[1] * k), nr = new Int32Array(F.length).fill(-1), P = [], N = [], I = [];
     /* i klodser på 5 × 5 × 5: ligger hele klodsen langt fra overfladen, bruges midtens værdi */
-    for (let k = 0; k < n[2]; k += 5) for (let j = 0; j < n[1]; j += 5) for (let i = 0; i < n[0]; i += 5) { const m = hf(o[0] + (i + 2) * h, o[1] + (j + 2) * h, o[2] + (k + 2) * h), fjern = Math.abs(m) > 0.024;
+    for (let k = 0; k < n[2]; k += 5) for (let j = 0; j < n[1]; j += 5) for (let i = 0; i < n[0]; i += 5) { if (!i) yield; const m = hf(o[0] + (i + 2) * h, o[1] + (j + 2) * h, o[2] + (k + 2) * h), fjern = Math.abs(m) > 0.024;
       for (let c = k; c < Math.min(n[2], k + 5); c++) for (let b = j; b < Math.min(n[1], j + 5); b++) for (let a = i; a < Math.min(n[0], i + 5); a++) F[ix(a, b, c)] = fjern ? m : hf(o[0] + a * h, o[1] + b * h, o[2] + c * h); }
     const E = [[0, 1], [2, 3], [4, 5], [6, 7], [0, 2], [1, 3], [4, 6], [5, 7], [0, 4], [1, 5], [2, 6], [3, 7]], grad = (x, y, z, e) => { const g = [hf(x + e, y, z) - hf(x - e, y, z), hf(x, y + e, z) - hf(x, y - e, z), hf(x, y, z + e) - hf(x, y, z - e)], l = Math.hypot(...g) || 1; return g.map(q => q / l); };
-    for (let k = 0; k < n[2] - 1; k++) for (let j = 0; j < n[1] - 1; j++) for (let i = 0; i < n[0] - 1; i++) { const f = [], q = [0, 0, 0]; let m = 0; for (let c = 0; c < 8; c++) f.push(F[ix(i + (c & 1), j + (c >> 1 & 1), k + (c >> 2))]);
+    for (let k = 0; k < n[2] - 1; k++) for (let j = 0; j < n[1] - 1; j++) for (let i = 0; i < n[0] - 1; i++) { if (!i) yield; const f = [], q = [0, 0, 0]; let m = 0; for (let c = 0; c < 8; c++) f.push(F[ix(i + (c & 1), j + (c >> 1 & 1), k + (c >> 2))]);
       for (const [a, b] of E) if (f[a] < 0 !== f[b] < 0) { const t = f[a] / (f[a] - f[b]); m++; q[0] += (a & 1) + ((b & 1) - (a & 1)) * t; q[1] += (a >> 1 & 1) + ((b >> 1 & 1) - (a >> 1 & 1)) * t; q[2] += (a >> 2) + ((b >> 2) - (a >> 2)) * t; }
       if (!m) continue; let p = [o[0] + (i + q[0] / m) * h, o[1] + (j + q[1] / m) * h, o[2] + (k + q[2] / m) * h]; for (let r = 0; r < 2; r++) { const g = grad(...p, 0.0008), d = Math.max(-0.002, Math.min(0.002, hf(...p))); p = p.map((v, a) => v - g[a] * d); }
       nr[ix(i, j, k)] = P.length / 3; P.push(...p); N.push(...grad(...p, 0.004)); }
@@ -154,5 +156,5 @@ const UDSTYR = (() => {
       return [[saml(T, [[drej(T, [[0, 0], [0.115, 0], [0.118, 0.006], [0.112, 0.014], [0.082, 0.014], [0.016, 0.24], [0.01, 0.246], [0, 0.246]], 40), new T.Matrix4()]]), mat(T, 0xff7a14, 0.55)], [drej(T, bånd(0.09, 0.14), 40), mat(T, 0xf2f2f2, 0.5)]]; });
     return gruppe(T, d);
   }
-  return { haandvaegt, kettlebell, sandsaek, handske, plet, kegle };
+  return { haandvaegt, kettlebell, sandsaek, handske, handskeTrin, plet, kegle };
 })();

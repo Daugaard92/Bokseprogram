@@ -102,6 +102,17 @@ Der er ingen testsuite. Jeg testede sådan:
 - Synkroniseringen til Claude-kontoen er ikke testet uden for artifacten.
 - Testudgaven (https://claude.ai/artifact/EB5e6VrckgCuPMJNMSu4fx) er fra version 16 udgivet med `capabilities: { db: {}, user: {} }`, så synkroniseringen virker der. Opdateres den originale artifact, skal den have de samme capabilities. Dokumentet ligger under `data/users/<id>/` og kan ikke læses af andre, heller ikke af Claude.
 
+## Seneste ændringer (31. december 2026: hakker ikke længere ved hover og vinduer)
+
+- Mathias: "Bokseprogrammet hakker stadig online på hjemmesiden". Målt uden grafikkort: hover over en rutine gav 5 billeder/sek. (op til tre figurer à 93.000 flader, hver 60 gange i sekundet), første hover stod stille i ca. 1,5 sek., og vælgeren gav 14–26 (sløring bag vinduet). Nu ca. 47, højst ca. 0,25 sek. i alt fordelt på bidder, og 46–56.
+- **Figuren gøres klar på forhånd** 2,5 sek. efter åbning (`HQ.warm()` nederst ved baggrunden i ui.js), i bidder på ca. 8 ms: `bidder(generator)` og `pust()` i hq.js; `mqSetup` og `UDSTYR.handskeTrin` er generatorer (`yield`). Første billede tegnes i fire trin, og `HQ.ok()` er først sand bagefter. Indtil da vises den tegnede SVG-figur. Den gamle 3D-motor (`FIG3D`) hentes kun, hvis den nye fejler (`HQ.fejl`).
+- **Små visninger** (hover og timer) bruger et lettere net (`letNet`, ca. 35.500 flader, samme punkter) og skyggekort 1024; dialogen bruger det fulde (`visning(true/false)`). Muskelfarverne gemmes for de seneste otte øvelser (`mqApply`).
+- **Takten** styres af `figTakt()` i fig3d.js: højst 30 billeder/sek. pr. figur, én figur ad gangen, og længere pauser, hvis maskinen er langsom. Nye visninger af figuren skal bruge den, ikke kalde `anPut` i hvert billede.
+- Hover-vinduer åbner efter 110 ms hvile (`hvil` i anim.js), så de ikke åbner og lukker under rulning. Salkortene tegnes 30 gange i sekundet.
+- `backdrop-filter` og sløring i `reveal` og timerens glød er fjernet; baggrunden bag vinduer er mørkere i stedet. Brug dem ikke igen.
+- Rettet undervejs: ▶ åbnede ikke animationen på telefon (knappens tryk-effekt fik browseren til at tro, at musen forlod øvelsen). Et vindue åbnet med ▶ bliver nu stående (`DEMO.fast`), til man trykker et andet sted, ruller eller peger på en anden øvelse. Test: `l/tryk.js`.
+- Målt med scratchpad `l/sc.js` (scroll, rut, ex, pick), `l/cost.js`, `l/funk.js` og `l/se.js`.
+
 ## Seneste ændringer (30. december 2026: siden lagger ikke længere ved åbning)
 
 - Mathias: "Programmet lagger en hel del når jeg åbner" (pc). Årsagen var baggrunden, ikke øvelserne: koden starter på under 0,5 sek., men lysskyer med `filter:blur`, projektører og gulvgitter gav 6 billeder/sek. uden grafikkort (nu 60).
