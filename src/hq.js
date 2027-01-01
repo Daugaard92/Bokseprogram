@@ -1138,7 +1138,7 @@ const HQ = (() => {
           setWorld(S + 'ForeArm', new THREE.Quaternion().setFromAxisAngle(fa, ang * 0.5).multiply(Bn[S + 'ForeArm'].getWorldQuaternion(new THREE.Quaternion())));
           setWorld(S + 'Hand', new THREE.Quaternion().setFromAxisAngle(fa, ang).multiply(hq)); } }
       if (!onF && B.twist) { const fa = ik.end.clone().sub(ik.mid).normalize(); setWorld(S + 'Hand', new THREE.Quaternion().setFromAxisAngle(fa, B.twist * sg * Math.PI / 180).multiply(Bn[S + 'Hand'].getWorldQuaternion(new THREE.Quaternion()))); }
-      const gd = onF ? null : B.plet ? { v: [0, 1, 0], w: 1 } : parAt(t, 'g' + s.toLowerCase()); /* gr/gl: fingrenes retning (hånd på væg, på hoften, mod en makker); pr/pl er håndfladens */
+      const gd = onF ? null : B.plet && !B.pletRet ? { v: [0, 1, 0], w: 1 } : parAt(t, 'g' + s.toLowerCase()); /* pletRet: pletterne følger gr/gl i stedet for at pege op */ /* gr/gl: fingrenes retning (hånd på væg, på hoften, mod en makker); pr/pl er håndfladens */
       if (gd && Math.hypot(...gd.v) > 0.1) { const q0 = Bn[S + 'Hand'].getWorldQuaternion(new THREE.Quaternion()), pf = pp ? new THREE.Vector3(...pp.v) : B.plet ? J.fwd.clone() : R.palm[S].clone().applyQuaternion(q0); aim(S + 'Hand', S + 'HandMiddle1', new THREE.Vector3(...gd.v).normalize(), pf, UP(-1)); if (gd.w < 1) { const q1 = Bn[S + 'Hand'].getWorldQuaternion(new THREE.Quaternion()); setWorld(S + 'Hand', q0.slerp(q1, gd.w)); } }
       floorHand(S, onF, hs); gulvH[S] = onF;
       if (onF || B.goblet || !R.dbs[S].visible) break;
@@ -1183,6 +1183,7 @@ const HQ = (() => {
           const k = f.k; let i = 0; while (i < k.length - 2 && tt > k[i + 1][0]) i++; const a = k[i], b = k[i + 1], u = Math.min(1, Math.max(0, (tt - a[0]) / (b[0] - a[0]))), e = b[4] === 'i' ? u * u : b[4] === 'o' ? 1 - (1 - u) * (1 - u) : u;
           const fp = new V(a[1] + (b[1] - a[1]) * e, a[2] + (b[2] - a[2]) * e, a[3] + (b[3] - a[3]) * e), w = Math.min(1, (tt - f.a) / 0.04, (f.b - tt) / 0.05); R.gear.ball.position.lerp(fp, w); } } }
     const kn = parAt(t, 'kn'); if (kn) for (const S of ['Left', 'Right']) for (const [b, , q2] of R.fist[S]) b.quaternion.copy(bindL[b.name.replace(/^mixamorig:?/, '')]).slerp(q2, kn.v * kn.w); /* kn: hænderne knyttes (0-1) undervejs */
+    for (const [S, kk] of [['Left', 'gbr'], ['Right', 'gbl']]) { const o = parAt(t, kk); if (o) for (const [b, q] of R.fist[S]) b.quaternion.copy(bindL[b.name.replace(/^mixamorig:?/, '')]).slerp(q, o.v * o.w); } /* gbr/gbl: grebet pr. hånd, 1 = lukket om stangen, 0 = åben hånd (slipper og griber igen) */
     if (R.gear) { R.gear.bar.visible = !!B.bar; R.gear.ball.visible = !!B.ball; }
     if (B.goblet) { const g = R.dbs.Left, h = Bn.LeftHand, m = wp('LeftHandMiddle1').add(wp('RightHandMiddle1')).multiplyScalar(0.5); if (B.goblet === 'cup') m.y -= 0.075; else for (const S of ['Left', 'Right']) m.addScaledVector(R.palm[S].clone().applyQuaternion(Bn[S + 'Hand'].getWorldQuaternion(new THREE.Quaternion())), HQ_GRIP[1] / 2); /* 'cup': hænderne under vægtens top; ellers griber begge hænder om håndtaget */
       g.position.copy(h.worldToLocal(m)); g.quaternion.copy(h.getWorldQuaternion(new THREE.Quaternion()).invert()); }
@@ -1381,7 +1382,7 @@ const HQ = (() => {
     R.props.children.forEach(c => { c.visible = c === PC[name]; });
   }
   /* øvelsens felter samlet med dens stillinger */
-  function byg(sp) { const b = AN3.build({ s: sp.s }); for (const k of ['pivot', 'armPole', 'legPole', 'flat', 'goblet', 'fing', 'handYaw', 'tip', 'toes', 'ballFly', 'kneel', 'point', 'swing', 'arc', 'kneelH', 'rope', 'bar', 'ball', 'gloves', 'db', 'dbSide', 'fist', 'free', 'kb', 'plet', 'ekstra', 'trxA', 'ingenLoeft', 'kbVend', 'glat']) b[k] = sp[k];
+  function byg(sp) { const b = AN3.build({ s: sp.s }); for (const k of ['pivot', 'armPole', 'legPole', 'flat', 'goblet', 'fing', 'handYaw', 'tip', 'toes', 'ballFly', 'kneel', 'point', 'swing', 'arc', 'kneelH', 'rope', 'bar', 'ball', 'gloves', 'db', 'dbSide', 'fist', 'free', 'kb', 'plet', 'pletRet', 'ekstra', 'trxA', 'ingenLoeft', 'kbVend', 'glat']) b[k] = sp[k];
     b.raw = sp.s; b.twist = sp.twist || 0; b.handOn = sp.handOn || 0; if (sp.lift != null) b.lift = typeof sp.lift === 'object' ? sp.lift : { h: sp.lift, y: 0.13 }; return b; } /* lift: foden løftes i en bue, når den flytter sig hen ad gulvet (kun øvelser fra ANIM3D) */
   /* hænderne (åbne, lukkede om noget, handsker) og udstyret i dem; virker på den person, R peger på */
   function greb(sp) { R.gloves.forEach(g => { g.visible = !!sp.gloves; }); R.dbs.Left.visible = /[rb]/.test(sp.db || ''); R.dbs.Right.visible = /[lb]/.test(sp.db || ''); const ek = sp.ekstra || [];

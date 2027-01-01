@@ -102,6 +102,18 @@ Der er ingen testsuite. Jeg testede sådan:
 - Synkroniseringen til Claude-kontoen er ikke testet uden for artifacten.
 - Testudgaven (https://claude.ai/artifact/EB5e6VrckgCuPMJNMSu4fx) er fra version 16 udgivet med `capabilities: { db: {}, user: {} }`, så synkroniseringen virker der. Opdateres den originale artifact, skal den have de samme capabilities. Dokumentet ligger under `data/users/<id>/` og kan ikke læses af andre, heller ikke af Claude.
 
+## Seneste ændringer (1. januar 2027, sent: fem øvelser rettet efter Mathias' beskeder)
+
+- Mathias: "Afstød fra væg" så ikke realistisk og flydende ud, og i "Albueblok med rotation" stod makkeren med pletterne stille.
+- **Afstød fra væg** (`AFSTOED` i hq-data.js): kroppen falder stift om fodballerne, hænderne står fast på væggen, mens albuerne bremser, og skubber den tilbage til stående. Hældningen er én glat kurve, delt i 58 små stillinger med `e: 'lin'`, så der ikke er stop undervejs. Før stod fødderne fladt, og kroppen knækkede i hoften.
+- **Albueblok med rotation** (`ALBUEBLOK`): begge figurer regnes af samme ur. Makkeren svinger pletterne skiftevis ind udefra, og pletten møder albuen, når drejningen er fremme. Nyt felt på makkeren: `pletRet: true` = pletterne følger `gr/gl` i stedet for at pege op.
+- **Ankelcirkler** (`ANKELCIRKLER`): hænderne gik gennem benet. Nu støtter de under låret bag knæet, og kun anklen drejer (`ar` og `fdr`), to cirkler hver vej. Vises på ét ben.
+- **Ankelgreb-squat** (`ANKELGREB`): hænderne bliver om anklerne, og kroppens hældning regnes ud fra armens længde. faste `cr/cl` slår skulderens egen bevægelse fra, ellers flytter den en næsten strakt arm. `xr/xl: 1` retter benene ud, når hoften er under 0,6 m, så brug 0 i dybe squats.
+- **Archer-træk under power bar** (`ARCHER`): hænderne gled på stangen og gennem makkerens hænder. Nu slipper den ene hånd i bunden, flyttes ud og griber igen, og makkeren holder ude ved enderne. Nye felter pr. stilling: `gbr/gbl` = grebet pr. hånd (1 lukket, 0 åben). Beskrivelsen er skrevet om. Tjek af greb mod stang: `stang.js navn`.
+- Samme opskrift (en kurve delt i små stillinger med jævn fart) kan bruges på andre øvelser, der hakker mellem få stillinger.
+- Kendt rest: makkeren står stille i de tre kast med medicinbold (over hovedet til makker, sit-up-kast, baglæns kast).
+- Værktøj (scratchpad `an/`): `glat.js navn` (fart og ryk pr. led), `mks.js` (hvor meget makkeren bevæger sig i alle øvelser), `mk.js navn` (leddenes placering).
+
 ## Seneste ændringer (1. januar 2027, aften: menneskelige arme, bryst og led på alle 808)
 
 - Mathias (kommentar på testudgaven, "90-graders rotation med håndvægte"): arme og brystkasse så urealistiske ud, og alle øvelser skulle tjekkes for det samme og for kropsdele, der bevæger sig umenneskeligt.
