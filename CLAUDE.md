@@ -102,6 +102,15 @@ Der er ingen testsuite. Jeg testede sådan:
 - Synkroniseringen til Claude-kontoen er ikke testet uden for artifacten.
 - Testudgaven (https://claude.ai/artifact/EB5e6VrckgCuPMJNMSu4fx) er fra version 16 udgivet med `capabilities: { db: {}, user: {} }`, så synkroniseringen virker der. Opdateres den originale artifact, skal den have de samme capabilities. Dokumentet ligger under `data/users/<id>/` og kan ikke læses af andre, heller ikke af Claude.
 
+## Seneste ændringer (1. januar 2027, nat: armbøjninger med bold og skammel, hænder og fødder på skamlen)
+
+- Mathias: bolden var for lille og stod ved siden af hænderne, fingrene gik gennem hinanden, brystet gik ned i bolden, albuerne bevægede sig unaturligt, og tæerne gik gennem skamlen. Han bad om et tjek af alle armbøjninger med bold og alle skammel-øvelser.
+- **Ny opskrift på armbøjninger** (lige før `HQNYE` i hq-data.js): `BPL(f, ud, rul)` er kroppen som en stiv planke fra fødderne (hældning, drejet til siden, rullet), delt i små stillinger med mindst 0,05 sek. hver (kortere tider bliver rundet op i `AN3.build`, men ikke i `loopLen`). Underarmene står næsten lodret i bunden; før lå de ned. Bruges af `BOLDARM`, `BTO`, `BEN1`, `BRUL`, `BKRYDS`, `BMC`, `SKARM`, `SKLAP`, `SKEN`, `LINJE` og `FOPPE(ankelhøjde, x)`.
+- **Bolden:** `r` på en bold i `scene` (0,15–0,16 i armbøjningerne). `boldHaand(z)` lægger hænderne på hver sin side af toppen, `bolToppen(k, x, z)` én hånd ovenpå. Nyt felt pr. stilling: `bx` = boldens plads til siden, og den ruller (boldrul).
+- **Fødder på en skammel:** `fladeH(p)` giver højden af den skammel, foden er over, og reglerne for fodballen og tæerne regner fra den. `taaH` på øvelsen sætter højden selv (fødder på bold). `kneelH` gælder nu også, når skinnebenet står stejlt, så vristen ligger på skamlen i bulgarsk split squat.
+- Hænder, der hang ud over kanten eller gled hen ad skamlen, er rettet i dips (alle fem), serratus-træk, jackknife-stræk og -squat, dive bomber og burpee. Arme glider, når skulderen er over 0,55 m fra håndleddet, så sæt kroppen tættere på.
+- Værktøj (scratchpad `an/`): `bold.py` (skriver kurverne, kør den igen efter ændringer), `skh.js` (hænder og fødder mod alle skamler, cm), `kant.js` (mod kanten), `bolde.js` (mod bolde), `glid.js "navn|navn"` (hvor meget hænder og fødder glider).
+
 ## Seneste ændringer (1. januar 2027, sent: fem øvelser rettet efter Mathias' beskeder)
 
 - Mathias: "Afstød fra væg" så ikke realistisk og flydende ud, og i "Albueblok med rotation" stod makkeren med pletterne stille.
