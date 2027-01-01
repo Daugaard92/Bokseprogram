@@ -135,6 +135,7 @@ const hqOverfoer = (() => {
     let s = ret.s ? ret.s.map(([q, d]) => [{ ...q }, d, {}]) : krop(spec.s, D, scene, spec.partner ? hands(spec.partner.s) : null, (ret.st || '') + (has('gloves') ? 'g' : ''));
     const inf = s.map(x => x[2]), alle = (f) => inf.every(f), nogen = (f) => inf.some(f);
     s = s.map(([q, d], i) => [ret1(ret1(q, (ret.ks || {})['*']), (ret.ks || {})[i]), (ret.dur || {})[i] || d]);
+    if (ret.kun) s = s.slice(0, ret.kun); /* kun: de første n stillinger. Øvelser, der ellers gled gennem kroppen fra den ene side til den anden, viser én side (billedteksten siger skift side) */
     if (!ret.hop && !ret.s) trin(s, inf, scene, !!ret.bag, spec.partner || ret.partner);
     if (!ret.s) s = s.map(([q, d, x], i) => { /* mindste tid til næste stilling, så hofte, hoved, hænder og fødder ikke flytter sig hurtigere end et menneskes */
       if ((ret.dur || {})[i]) return [q, d, x]; const n = s[(i + 1) % s.length][0], hd = (o) => { const l = o.lean * RAD, y = o.yaw * RAD, w = (o.sway || 0) * RAD; return o.p.map((c, j) => c + 0.65 * [Math.sin(l) * Math.sin(y) + Math.sin(w) * Math.cos(y), Math.cos(l) * Math.cos(w), Math.sin(l) * Math.cos(y) - Math.sin(w) * Math.sin(y)][j]); }, df = (a, b) => Math.hypot(...a.map((c, j) => c - b[j]));

@@ -102,6 +102,16 @@ Der er ingen testsuite. Jeg testede sådan:
 - Synkroniseringen til Claude-kontoen er ikke testet uden for artifacten.
 - Testudgaven (https://claude.ai/artifact/EB5e6VrckgCuPMJNMSu4fx) er fra version 16 udgivet med `capabilities: { db: {}, user: {} }`, så synkroniseringen virker der. Opdateres den originale artifact, skal den have de samme capabilities. Dokumentet ligger under `data/users/<id>/` og kan ikke læses af andre, heller ikke af Claude.
 
+## Seneste ændringer (1. januar 2027, aften: menneskelige arme, bryst og led på alle 808)
+
+- Mathias (kommentar på testudgaven, "90-graders rotation med håndvægte"): arme og brystkasse så urealistiske ud, og alle øvelser skulle tjekkes for det samme og for kropsdele, der bevæger sig umenneskeligt.
+- **Årsagen lå i figuren, ikke kun i øvelsen:** hud fra armhule og flanke fulgte med armen op. Vægtene om begge skuldre er regnet om (`src/tools/skuldervaegt.md`), skulderbæltet løfter sig nu med armen (kravebenet, op til 34°, i `poseAt`; slås fra af `cr/cl`), og `ArmH` rykkes lidt ind ved løftet arm (`ARMHULE`).
+- **Ledgrænser i `menneskeligt()`** (hq.js): håndled ±80°/±30°, underarmens drej, ankel mindst 58°, fod mod knæ ±35°, albue højst ca. 148° (`ALBUE_MIN`). Hele øvelsen regnes igennem én gang, når den åbnes (`roLav`, `B.ro`, 30 billeder/sek.), og drejet om arm, underarm, hånd og fod begrænses, så intet vender på ét billede. Det koster op til ca. 35 ms for de tungeste øvelser. På knæ og på maven ligger foden fladt.
+- **Nyt felt i `HQNYE`: `kun: n`** = kun de første n stillinger. Otte øvelser, der gled gennem kroppen ved sideskift, viser nu én side. `ak` med både `'6,13'` og `'13'`: talnøgler læses først, så skriv dem hver for sig.
+- 90-graders rotation og gorilla-roning er skrevet om, og ca. ti andre er rettet hver for sig (etbens-squats, squat mod væg, crossover-shuffle, håndstand med ryggen mod væg m.fl.).
+- Målt på alle 808: hænder, der vendte på ét billede, 111 → 18 øvelser, arme 53 → 24, fødder 62 → 8, albuer bøjet for langt 56 → 0. Alle 808 er set på oversigtsark ved ét øjeblik hver, og ca. 180 af de værste øjeblikke er set stort. Resten af udslagene er mest hurtige slag og målefejl ved arme lodret over hovedet.
+- Værktøj (scratchpad `an/`): `tjek.js`, `rang.py`, `vend.py` (ledvinkler og fart), `vaerst.js`, `alle.js` (oversigt over alle), `haand.js` (hænder og fødder mod en ældre udgave), `slag.js` (træf på sækken), `tegn.js`.
+
 ## Seneste ændringer (1. januar 2027: fri rækkefølge, rutiner kan trækkes hvorhen som helst)
 
 - Mathias (kommentar på testudgaven): "Der skal være 100 % frihed ift. hvilken orden rutinerne skal komme i". En rutine kan nu trækkes hen hvor som helst, også ind mellem rutinerne i en anden kategori, og opvarmningen behøver ikke stå først.
