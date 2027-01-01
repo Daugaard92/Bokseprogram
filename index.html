@@ -138,12 +138,13 @@ h1{font-size:21px;font-weight:750;font-stretch:88%;letter-spacing:-.01em;line-he
 .sec-meta{flex:1;font-size:14px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
 .sec-meta b{color:var(--ink);font-weight:700}
 .sec-empty{border-top:1px solid var(--line);padding:12px 0 4px;color:var(--muted);font-size:15px}
-.blk{display:grid;grid-template-columns:52px minmax(0,1fr);gap:4px 12px;padding:16px 0;border-top:1px solid var(--line)}
+.blk{display:grid;grid-template-columns:66px minmax(0,1fr);gap:4px 12px;padding:16px 0;border-top:1px solid var(--line)}
 .blk-when{font-size:14px;font-weight:600;color:var(--muted);font-variant-numeric:tabular-nums;padding-top:3px;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
 .grip{color:var(--muted);opacity:.55;letter-spacing:-3px;font-size:14px;margin-right:4px;cursor:grab}
 .sec-grip{touch-action:none;user-select:none;-webkit-user-select:none;padding:4px 2px}
 .blk-when:hover .grip,.sec-grip:hover{opacity:1;color:var(--fit)}
-.dragging{opacity:.45}
+.dragging{opacity:.4!important}
+.drag-on .blk-body,.drag-on .blk-acts,.drag-on .tpanel,.drag-on .tags,.drag-on .sec-acts,.drag-on .wcards,.drag-on .wlinks,.drag-on .sec-note{display:none}
 .blk.drop-before{box-shadow:0 -3px 0 0 var(--fit)}
 .blk.drop-after{box-shadow:0 3px 0 0 var(--fit)}
 .sec.drop-before{box-shadow:0 -4px 0 0 var(--fit)}
@@ -4522,18 +4523,25 @@ function fillSection(cat, budget, r, st, ctx, locked, info) {
   return blocks;
 }
 
-/* Del sektioner op, så hver sektion er én kategori. Blokke fra samme kategori samles, i den rækkefølge de står. */
+/* Del sektioner op, så hver sektion er én kategori. Inde i én sektion samles blokke fra samme kategori i den rækkefølge, de står.
+   Sektionernes egen rækkefølge røres ikke: samme kategori må gerne stå flere steder (plethandsker, opvarmning, plethandsker). */
 function katSections(sections) {
   const out = [];
-  sections.forEach(s => s.blocks.forEach(b => {
+  sections.forEach(s => { const del = []; s.blocks.forEach(b => {
     const m = BYID[b.mid], k = s.fixed && s.k && !(m && KBY[s.k] && KBY[s.k].cat === 'abs') ? s.k : m ? katOf(m) : (s.k || 'gulv');   /* gamle koder: mave og udstræk lå i én sektion ('a'), så de deles efter rutinen */
-    let t = out.find(x => x.k === k); if (!t) { t = { k, cat: KBY[k].cat, blocks: [] }; out.push(t); } t.blocks.push(b);
-  }));
-  const w = out.findIndex(x => x.k === 'warm'); if (w > 0) out.unshift(out.splice(w, 1)[0]);
+    let t = del.find(x => x.k === k); if (!t) { t = { k, cat: KBY[k].cat, blocks: [] }; del.push(t); } t.blocks.push(b);
+  }); out.push(...del); });
   return out;
+}
+/* Flyt n rutiner fra plads fra til mellemrummet til (begge talt over hele programmet). Rutinen beholder sin kategori, så lander den midt i en anden, deles den. */
+function moveBlocks(p, fra, til, n = 1) {
+  const fl = p.sections.flatMap(s => s.blocks.map(b => ({ k: s.k, cat: s.cat, b }))); if (til >= fra && til <= fra + n) return false;
+  const tag = fl.splice(fra, n); fl.splice(til > fra ? til - n : til, 0, ...tag);
+  p.sections = fl.map(x => ({ k: x.k, cat: x.cat, blocks: [x.b] })); layout(p); return true;
 }
 function layout(p) {
   let t = 0, work = 0; p.sections = p.sections.filter(s => s.blocks.length); p.sections.forEach(s => { if (!s.k) s.k = s.cat === 'mid' ? 'gulv' : s.cat; s.cat = KBY[s.k].cat; });
+  p.sections = p.sections.reduce((out, s) => { const f = out[out.length - 1]; if (f && f.k === s.k) f.blocks.push(...s.blocks); else out.push(s); return out; }, []);   /* naboer af samme kategori er én sektion */
   p.sections.forEach((s, si) => { if (si) t += SEC_BREAK; s.start = t; s.work = 0; s.blocks.forEach((b, bi) => { if (bi) t += BLK_BREAK; b.start = t; t += b.secs; b.end = t; s.work += b.secs; }); s.end = t; work += s.work; });
   p.total = t; p.work = work; return p;
 }
@@ -4586,7 +4594,7 @@ const warmPlan = (wt, st, ctx, r) => fillSection('warm', st.D * KBY.warm.share, 
 
 function sectionName(s) { return KBY[s.k] ? KBY[s.k].n : CATS[s.cat]; }
 function autoTitle(p) {
-  const names = p.sections.map(s => { if (s.cat === 'warm') return s.blocks.some(b => b.mid === 'w04') ? 'Sjippeopvarmning' : 'Opvarmning'; return sectionName(s, p); });
+  const names = [...new Set(p.sections.map(s => s.cat === 'warm' ? (p.sections.some(x => x.cat === 'warm' && x.blocks.some(b => b.mid === 'w04')) ? 'Sjippeopvarmning' : 'Opvarmning') : sectionName(s, p)))];
   return names.length > 1 ? names.slice(0, -1).join(', ') + ' & ' + names[names.length - 1] : names[0] || 'Boksetræning';
 }
 /* Programkode: gør det muligt at åbne samme program på en anden enhed. */
@@ -4617,7 +4625,7 @@ function timerSegs(p, only) {
     b.inst.segs.forEach(x => out.push({ ...x, b, s0: s }));
   })); return out;
 }
-if (typeof module !== 'undefined') module.exports = { setOvx, BUILTIN, classify, OEV, OVCANON, fillSlots, slotName, DELE, TYPER, FMT, fmtOf, suggest, placeBlocks, warmPlan, katPool, KATS, KBY, katOf, subOf, katSections, fillSection, orderPool, mk, avail, isOff, LIB, getById: () => BYID, setCustom, compile, toDef, isOff, BUILTIN, BASEMIN, generate, layout, encode, decode, toText, timerSegs, build, mulberry, EQUIP, ORDER, sectionName, mins, tid, mmss };
+if (typeof module !== 'undefined') module.exports = { setOvx, BUILTIN, classify, OEV, OVCANON, fillSlots, slotName, DELE, TYPER, FMT, fmtOf, suggest, placeBlocks, warmPlan, katPool, KATS, KBY, katOf, subOf, katSections, moveBlocks, fillSection, orderPool, mk, avail, isOff, LIB, getById: () => BYID, setCustom, compile, toDef, isOff, BUILTIN, BASEMIN, generate, layout, encode, decode, toText, timerSegs, build, mulberry, EQUIP, ORDER, sectionName, mins, tid, mmss };
 
 /* Salkort: en lille plantegning af salen set ovenfra, som viser, hvordan en rutine foregår.
    salScene(m, inst) tolker rutinen (makkerformat, udstyr, kategori og ord i opsætningen) til en scene:
@@ -11046,10 +11054,16 @@ const calcBase = () => { BASE = Object.fromEntries(LIB.map(m => { const b = buil
 /* ---------- programmet som det står lige nu ---------- */
 const emptyProg = () => layout({ D: st.D, info: {}, sections: [], title: '' });
 const isEmpty = () => !prog.sections.length;
-const secOf = (k) => prog.sections.find(s => s.k === k);
+/* En kategori kan stå flere steder i programmet. Nye rutiner lægges i den sidste del, opvarmning i den første. */
+const secsOf = (k) => prog.sections.filter(s => s.k === k);
+const secOf = (k) => { const l = secsOf(k); return k === 'warm' ? l[0] : l[l.length - 1]; };
+const blocksOf = (k) => secsOf(k).flatMap(s => s.blocks);
+const workOf = (k) => secsOf(k).reduce((a, s) => a + s.work, 0);
+const secAt = (el) => prog.sections[+el.closest('.sec').dataset.si];
+const flat = () => prog.sections.flatMap(s => s.blocks);
 const leftMin = () => st.D - prog.total / 60;
 const cloneProg = (p) => ({ ...p, sections: p.sections.map(s => ({ ...s, blocks: s.blocks.map(b => ({ ...b })) })) });
-/* Find eller opret sektionen for en kategori. Opvarmning står altid først; nye kategorier sættes ind efter den faste rækkefølge i KATS. */
+/* Find eller opret sektionen for en kategori. Ny opvarmning lægges først (den kan flyttes bagefter); nye kategorier sættes ind efter den faste rækkefølge i KATS. */
 function ensureSec(k) {
   let s = secOf(k); if (s) return s;
   s = { k, cat: KBY[k].cat, blocks: [] };
@@ -11087,7 +11101,8 @@ $('btn-compact').addEventListener('click', () => { ui.compact = !ui.compact; LS.
 $('hero').addEventListener('click', (e) => { if (e.target.id === 'btn-draft' && draft) openCode(draft.code, draft.title); });
 
 const toTop = () => { const el = $('hero'); if (el.getBoundingClientRect().top < 0) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
-const toSec = (k) => { const el = document.querySelector(`#prog .sec[data-k="${k}"]`); if (el) { const r = el.getBoundingClientRect(); if (r.top < 0 || r.top > innerHeight - 120) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); } };
+const secEl = (s) => { const i = prog.sections.indexOf(typeof s === 'string' ? secOf(s) : s); return i < 0 ? null : document.querySelector(`#prog .sec[data-si="${i}"]`); };
+const toSec = (s) => { const el = secEl(s); if (el) { const r = el.getBoundingClientRect(); if (r.top < 0 || r.top > innerHeight - 120) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); } };
 function randomProgram() {
   const had = !isEmpty(), keep = prog.sections.some(s => s.blocks.some(b => b.lock)) ? prog : null;
   if (had) remember();
@@ -11111,7 +11126,8 @@ function warmCards() {
 function pickWarm(wt) {
   const blocks = warmCards()[wt]; if (!blocks || !blocks.length) return;
   const had = secOf('warm'); remember();
-  const s = ensureSec('warm'); s.blocks = blocks.map(b => ({ ...b })); warmOpen = false;
+  const s = ensureSec('warm'); const andre = new Set(prog.sections.filter(x => x !== s).flatMap(x => x.blocks.map(b => b.mid))), nye = blocks.filter(b => !andre.has(b.mid)); /* en del af opvarmningen kan være flyttet et andet sted hen */
+  s.blocks = (nye.length ? nye : blocks).map(b => ({ ...b })); warmOpen = false;
   WS.seed[wt] = 0; WS.cache = null; drawProg(); focusSec('warm');
   if (!had) { const a = document.querySelector('.addk'); if (a && a.getBoundingClientRect().top > innerHeight - 160) a.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
   if (had) toast('Opvarmningen er skiftet.', 'Fortryd', undo);
@@ -11121,13 +11137,13 @@ function targetFor(k, extraBreak) {
   const share = st.D * KBY[k].share, left = leftMin() - extraBreak / 60;
   return left >= 4 ? Math.min(share, left) : Math.min(share, 6);
 }
-function addKat(k, one) {
+function addKat(k, one, sec) {
   const K = KBY[k], had = !!secOf(k); remember();
   if (k === 'warm' && !had) { const r = rng(), blocks = warmPlan(warmType(r, st), st, ctx(), r); if (!blocks.length) { undoState = null; return toast('Der er ingen ledige opvarmningsrutiner med det valgte udstyr.'); } ensureSec('warm').blocks = blocks; warmOpen = false; drawProg(); toSec('warm'); focusSec('warm'); return toast(`Opvarmning: ${blocks.map(b => BYID[b.mid].name).join(', ')}. Tryk "Skift opvarmning" for en anden type.`, 'Fortryd', undo); }
-  const s = ensureSec(k), target = one ? Math.max(3, Math.min(targetFor(k, BLK_BREAK), st.D * K.share * 0.6)) : targetFor(k, had ? BLK_BREAK : SEC_BREAK);
-  const add = suggest(k, s.blocks, idsOf(prog), target, rng(), st, ctx(), one || had ? 1 : 9);
+  const s = sec || ensureSec(k), target = one ? Math.max(3, Math.min(targetFor(k, BLK_BREAK), st.D * K.share * 0.6)) : targetFor(k, had ? BLK_BREAK : SEC_BREAK);
+  const add = suggest(k, blocksOf(k), idsOf(prog), target, rng(), st, ctx(), one || had ? 1 : 9);
   if (!add.length) { undoState = null; layout(prog); drawSections(); return toast(`Der er ingen flere ledige rutiner i ${K.n.toLowerCase()} med det valgte udstyr. Prøv "Vælg selv".`); }
-  placeBlocks(s, add); drawProg(); toSec(k); focusSec(k);
+  placeBlocks(s, add); drawProg(); toSec(s); focusSec(s);
   toast(add.length === 1 ? `${BYID[add[0].mid].name} er lagt ind.` : `${K.n}: ${add.length} rutiner er lagt ind.`, 'Fortryd', undo);
 }
 function fillRest() {
@@ -11139,13 +11155,13 @@ function fillRest() {
 }
 /* Fordel den resterende tid på sektionerne secs efter deres andel. Giver antal rutiner, der blev lagt ind. */
 function fillSecs(secs, r) {
-  let added = 0;
+  let added = 0; secs = secs.filter(s => secOf(s.k) === s); /* står en kategori flere steder, tæller den én gang */
   for (let it = 0; it < 3; it++) {
     layout(prog); const left = leftMin(); if (left < 2.5) break;
     const tot = secs.reduce((a, s) => a + KBY[s.k].share, 0); let any = false;
     secs.forEach(s => {
       layout(prog); const l2 = leftMin() - BLK_BREAK / 60; if (l2 < 2.5) return;
-      const want = Math.min(l2, Math.max(3, left * KBY[s.k].share / tot)); const add = suggest(s.k, s.blocks, idsOf(prog), want, r, st, ctx(), 9, false);
+      const want = Math.min(l2, Math.max(3, left * KBY[s.k].share / tot)); const add = suggest(s.k, blocksOf(s.k), idsOf(prog), want, r, st, ctx(), 9, false);
       if (!add.length) return; placeBlocks(s, add); layout(prog);
       while (leftMin() < -1 && add.length) { const b = add.pop(); s.blocks = s.blocks.filter(x => x !== b); layout(prog); }
       added += add.length; if (add.length) any = true;
@@ -11197,7 +11213,7 @@ function drawHero() {
   $('track').setAttribute('aria-label', empty ? `Tom tidslinje fra 0 til ${st.D} minutter` : `Tidslinje: ${prog.sections.map(s => `${sectionName(s)} ${tid(s.work)}`).join(', ')}. I alt ${mins(tot)} af ${st.D} minutter.`);
   const nb = prog.sections.reduce((a, s) => a + s.blocks.length, 0);
   $('legend').hidden = empty;
-  $('legend').innerHTML = `<div>${prog.sections.map(s => `<span class="k c-${s.cat}">${esc(sectionName(s))} ${tid(s.work)}</span>`).join('')}</div><div><span>${tid(prog.work)} arbejde</span><span>${tid(tot - prog.work)} skift og vand</span><span>${nb} ${nb === 1 ? 'blok' : 'blokke'}</span></div>`;
+  $('legend').innerHTML = `<div>${prog.sections.filter((s, i) => prog.sections.findIndex(x => x.k === s.k) === i).map(s => `<span class="k c-${s.cat}">${esc(sectionName(s))} ${tid(workOf(s.k))}</span>`).join('')}</div><div><span>${tid(prog.work)} arbejde</span><span>${tid(tot - prog.work)} skift og vand</span><span>${nb} ${nb === 1 ? 'blok' : 'blokke'}</span></div>`;
   const he = $('hero-empty'); he.hidden = !empty;
   if (empty) he.innerHTML = 'Start med "Tilføj kategorier" herunder: tryk på Opvarmning og derefter de kategorier, du vil træne, og vælg rutinerne. "Fyld resten af timen" klarer resten. Du kan også lade programmet trække en tilfældig træning.' + (draft ? `<button type="button" id="btn-draft">Fortsæt, hvor du slap${draftFrom ? ' (fra ' + draftFrom + ')' : ''}: ${esc(draft.name)} (${tid(draft.total)})</button>` : '');
   ['btn-run', 'btn-copy', 'btn-save', 'btn-share', 'btn-clear'].forEach(id => { $(id).disabled = empty; });
@@ -11319,11 +11335,11 @@ function timePanel(b) {
 }
 function blockHtml(s, b, bi) {
   const m = BYID[b.mid], open = isOpen(b), body = (b.inst.setup ? `<p class="setup">${esc(b.inst.setup)}</p>` : '') + viewHtml(b.inst.view, exEditable(b) ? { bi } : null), n = esc(m.name), u = subName(s.k, subOf(m));
-  return `<article class="blk" data-b="${bi}"><div class="blk-when" data-drag="blk" title="Træk for at flytte rutinen op eller ned"><span class="grip" aria-hidden="true">⋮⋮</span>${mmss(b.start)}</div><div class="blk-main">
+  return `<article class="blk" data-b="${bi}"><div class="blk-when" data-drag="blk" title="Træk rutinen hen, hvor du vil, også ind mellem en anden kategori"><span class="grip" aria-hidden="true">⋮⋮</span>${mmss(b.start)}</div><div class="blk-main">
     <div class="blk-top"><h4 data-rut="${esc(b.mid)}">${n}</h4><button class="blk-min" type="button" data-act="time" title="Juster tiden" aria-expanded="${TOPEN === b}">${tid(b.secs)}</button></div>
     <div class="tags"><span class="tag grp">${esc(m.grp)}</span><span class="tag">${esc(b.inst.timing)}</span>${u && katOf(m) === s.k ? `<span class="tag">${esc(u)}</span>` : ''}${(m.needs || []).filter(k => k !== s.cat && k !== s.k).map(k => `<span class="tag">${esc(EQN[k])}</span>`).join('')}${m.temp ? '<span class="tag">Tilpasset her</span>' : ''}${b.lock ? '<span class="tag lockt">Låst</span>' : ''}</div>
     ${TOPEN === b ? timePanel(b) : ''}${open && body ? `<div class="blk-body">${body}</div>` : ''}
-    <div class="blk-acts"><button class="quiet" type="button" data-act="timer">Timer</button><button class="quiet" type="button" data-act="time" aria-expanded="${TOPEN === b}">Juster tid</button><button class="quiet" type="button" data-act="swap" title="Byt hele blokken til en tilfældig anden rutine i samme kategori, cirka lige så lang">Tilfældig anden rutine</button>${m.rand ? '<button class="quiet" type="button" data-act="mix">Bland øvelser</button>' : ''}<button class="quiet" type="button" data-act="edit">Vælg øvelser</button>${exEditable(b) ? '<button class="quiet" type="button" data-act="exrandall" title="Byt alle øvelser i blokken til tilfældige af samme slags">Tilfældig på alle</button><button class="quiet" type="button" data-act="exadd" title="Læg en øvelse mere i blokken; den kan skiftes bagefter">+ Tilføj øvelse</button>' : ''}<button class="quiet" type="button" data-act="lock" aria-pressed="${b.lock ? 'true' : 'false'}" title="Låste blokke bliver stående, når du laver et tilfældigt program">Lås</button>${body ? `<button class="quiet" type="button" data-act="fold" aria-expanded="${open ? 'true' : 'false'}">${open ? 'Skjul indhold' : 'Vis indhold'}</button>` : ''}<span class="spacer"></span><button class="ic" type="button" data-act="up" aria-label="Flyt ${n} op" ${bi === 0 ? 'disabled' : ''}>↑</button><button class="ic" type="button" data-act="down" aria-label="Flyt ${n} ned" ${bi === s.blocks.length - 1 ? 'disabled' : ''}>↓</button><button class="ic" type="button" data-act="del" aria-label="Fjern ${n}">×</button></div>
+    <div class="blk-acts"><button class="quiet" type="button" data-act="timer">Timer</button><button class="quiet" type="button" data-act="time" aria-expanded="${TOPEN === b}">Juster tid</button><button class="quiet" type="button" data-act="swap" title="Byt hele blokken til en tilfældig anden rutine i samme kategori, cirka lige så lang">Tilfældig anden rutine</button>${m.rand ? '<button class="quiet" type="button" data-act="mix">Bland øvelser</button>' : ''}<button class="quiet" type="button" data-act="edit">Vælg øvelser</button>${exEditable(b) ? '<button class="quiet" type="button" data-act="exrandall" title="Byt alle øvelser i blokken til tilfældige af samme slags">Tilfældig på alle</button><button class="quiet" type="button" data-act="exadd" title="Læg en øvelse mere i blokken; den kan skiftes bagefter">+ Tilføj øvelse</button>' : ''}<button class="quiet" type="button" data-act="lock" aria-pressed="${b.lock ? 'true' : 'false'}" title="Låste blokke bliver stående, når du laver et tilfældigt program">Lås</button>${body ? `<button class="quiet" type="button" data-act="fold" aria-expanded="${open ? 'true' : 'false'}">${open ? 'Skjul indhold' : 'Vis indhold'}</button>` : ''}<span class="spacer"></span><button class="ic" type="button" data-act="up" aria-label="Flyt ${n} op" ${b === flat()[0] ? 'disabled' : ''}>↑</button><button class="ic" type="button" data-act="down" aria-label="Flyt ${n} ned" ${b === flat().pop() ? 'disabled' : ''}>↓</button><button class="ic" type="button" data-act="del" aria-label="Fjern ${n}">×</button></div>
   </div></article>`;
 }
 function warmChooser(has) {
@@ -11336,22 +11352,16 @@ function warmChooser(has) {
 }
 function drawSections() {
   let h = '';
-  const w = secOf('warm'), others = prog.sections.filter(s => s.k !== 'warm');
-  /* 1. opvarmning */
-  if (w) {
-    h += `<section class="sec c-warm" data-k="warm" aria-labelledby="sec-warm"><header class="sec-h">${ico('warm')}<h3 id="sec-warm">${esc(sectionName(w))}</h3><span class="sec-meta"><b>${tid(w.work)}</b> fra ${mmss(w.start)} til ${mmss(w.end)}</span>${warmOpen ? '' : '<span class="sec-acts"><button class="btn sm" type="button" data-act="warmopen">Skift opvarmning</button><button class="btn sm" type="button" data-act="one">Forslag</button><button class="btn sm" type="button" data-act="add">Vælg selv</button><button class="ic" type="button" data-act="sdel" aria-label="Fjern opvarmningen fra programmet">×</button></span>'}</header>`;
-    if (warmOpen) h += warmChooser(true);
-    w.blocks.forEach((b, bi) => { h += blockHtml(w, b, bi); });
-    h += '</section>';
-  }
-  /* 2. kategorierne i den rækkefølge, de står */
-  others.forEach((s, oi) => {
-    const K = KBY[s.k], n = esc(K.n);
-    h += `<section class="sec c-${s.cat}" data-k="${s.k}" aria-labelledby="sec-${s.k}"><header class="sec-h"><span class="grip sec-grip" data-drag="sec" title="Træk for at flytte kategorien op eller ned" aria-hidden="true">⋮⋮</span>${ico(s.k)}<h3 id="sec-${s.k}">${esc(sectionName(s))}</h3><span class="sec-meta"><b>${tid(s.work)}</b> fra ${mmss(s.start)} til ${mmss(s.end)}</span><span class="sec-acts"><button class="btn sm" type="button" data-act="one" aria-label="Foreslå én rutine mere til ${n}">Forslag</button><button class="btn sm" type="button" data-act="add" aria-label="Vælg selv rutiner til ${n}">Vælg selv</button><button class="ic" type="button" data-act="sup" aria-label="Flyt ${n} op" ${oi === 0 ? 'disabled' : ''}>↑</button><button class="ic" type="button" data-act="sdown" aria-label="Flyt ${n} ned" ${oi === others.length - 1 ? 'disabled' : ''}>↓</button><button class="ic" type="button" data-act="sdel" aria-label="Fjern ${n} fra programmet">×</button></span></header>`;
+  /* 1. kategorierne i den rækkefølge, de står. Opvarmningen er en kategori som de andre; "Skift opvarmning" står på den første del */
+  const w = secOf('warm'), last = prog.sections.length - 1;
+  prog.sections.forEach((s, si) => {
+    const n = esc(KBY[s.k].n), vaelg = s === w && warmOpen;
+    h += `<section class="sec c-${s.cat}" data-k="${s.k}" data-si="${si}" aria-labelledby="sec-${si}"><header class="sec-h"><span class="grip sec-grip" data-drag="sec" title="Træk for at flytte kategorien op eller ned" aria-hidden="true">⋮⋮</span>${ico(s.k)}<h3 id="sec-${si}">${esc(sectionName(s))}</h3><span class="sec-meta"><b>${tid(s.work)}</b> fra ${mmss(s.start)} til ${mmss(s.end)}</span>${vaelg ? '' : `<span class="sec-acts">${s === w ? '<button class="btn sm" type="button" data-act="warmopen">Skift opvarmning</button>' : ''}<button class="btn sm" type="button" data-act="one" aria-label="Foreslå én rutine mere til ${n}">Forslag</button><button class="btn sm" type="button" data-act="add" aria-label="Vælg selv rutiner til ${n}">Vælg selv</button><button class="ic" type="button" data-act="sup" aria-label="Flyt ${n} op" ${si === 0 ? 'disabled' : ''}>↑</button><button class="ic" type="button" data-act="sdown" aria-label="Flyt ${n} ned" ${si === last ? 'disabled' : ''}>↓</button><button class="ic" type="button" data-act="sdel" aria-label="Fjern ${n} fra programmet">×</button></span>`}</header>`;
+    if (vaelg) h += warmChooser(true);
     s.blocks.forEach((b, bi) => { h += blockHtml(s, b, bi); });
     h += '</section>';
   });
-  /* 3. tilføj kategori */
+  /* 2. tilføj kategori */
   h += `<section class="addk" aria-labelledby="addk-h"><h3 id="addk-h">${isEmpty() ? 'Tilføj kategorier' : 'Tilføj mere'}</h3><p class="hint">Tryk på en kategori for at se rutinerne og vælge. Vil det gå stærkt, så tryk "Lad programmet vælge" i listen.</p><div class="kats">${KATS.map(K => {
     const ok = katOk(K.k), s = secOf(K.k), n = inKat(K.k).length, need = katNeeds(K.k).map(x => EQN[x].toLowerCase());
     const sub = !ok ? (need.length ? `Kræver ${need.join(' og ')}` : 'Intet passer til udstyret') : s ? `I programmet · tilføj flere` : `${n} ${n === 1 ? 'rutine' : 'rutiner'} at vælge imellem`;
@@ -11387,51 +11397,70 @@ function swapBlock(s, bi) {
   const nb = (close[0] || cands.sort((a, c) => a.d - c.d)[0]).nb; nb.lock = b.lock; s.blocks[bi] = nb; drawProg();
   toast(`${m.name} er byttet til ${BYID[nb.mid].name} (${tid(nb.secs)}).`, 'Fortryd', undo);
 }
-function focusSec(k, sel) {
-  const root = document.querySelector(`#prog .sec[data-k="${k}"]`); if (!root) return;
+/* s er en sektion eller en kategori. Er sektionen gået sammen med naboen, bruges kategorien ikke: så kald focusBlk i stedet. */
+function focusSec(s, sel) {
+  const root = secEl(s); if (!root) return;
   const el = (sel && root.querySelector(sel)) || root.querySelector('[data-act="one"]') || root.querySelector('[data-warm]') || root.querySelector('[data-act="add"]');
   if (el && !el.disabled) el.focus({ preventScroll: true });
 }
+const blkEl = (b) => { const i = flat().indexOf(b); return i < 0 ? null : document.querySelectorAll('#prog .blk')[i]; };
+function focusBlk(b, sel) { const root = blkEl(b), el = root && (root.querySelector(sel + ':not(:disabled)') || root.querySelector('[data-act="up"]:not(:disabled),[data-act="down"]:not(:disabled)')); if (el) el.focus({ preventScroll: true }); }
+const nearer = (el) => { if (!el) return; const r = el.getBoundingClientRect(); if (r.top < 8 || r.top > innerHeight - 120) scrollBy({ top: r.top - Math.min(140, innerHeight * .2), behavior: 'smooth' }); };
 function moveSec(s, dir) {
-  const i = prog.sections.indexOf(s), j = i + dir; if (j < 0 || j >= prog.sections.length || prog.sections[j].k === 'warm') return;
+  const i = prog.sections.indexOf(s), j = i + dir; if (j < 0 || j >= prog.sections.length) return;
   [prog.sections[i], prog.sections[j]] = [prog.sections[j], prog.sections[i]]; drawProg();
 }
-/* Træk og slip: en rutine kan trækkes op og ned i sin sektion i grebet ved klokkeslættet, og en kategori i grebet i overskriften.
-   Pointer-events, så det virker med mus og finger; op/ned-knapperne findes stadig til tastatur. */
+/* Træk og slip: en rutine kan trækkes i grebet ved klokkeslættet til en hvilken som helst plads i programmet, også ind mellem
+   rutinerne i en anden kategori, og en kategori kan trækkes i grebet i overskriften. Mens man trækker, vises kun navnene (.drag-on),
+   så hele programmet er til at overskue, og siden ruller selv ved kanterne. Pointer-events, så det virker med mus og finger;
+   op/ned-knapperne gør det samme fra tastaturet. */
 const DRAG = { on: false };
+const dragEls = () => [...document.querySelectorAll(DRAG.kind === 'blk' ? '#prog .blk' : '#prog .sec')];
+/* Fold sammen eller ud, og rul, så det, man holder i, bliver under fingeren (også når man tog fat langt nede i en lang rutine) */
+function dragFold(on) {
+  const y = DRAG.el.getBoundingClientRect().top; $('prog').classList.toggle('drag-on', on); if (!on && DRAG.to !== null) return;
+  const r = DRAG.el.getBoundingClientRect(), ny = on ? Math.max(y, DRAG.y0 - r.height + 12) : y; scrollBy({ top: r.top - ny, behavior: 'instant' });
+}
 $('prog').addEventListener('pointerdown', (e) => {
-  const h = e.target.closest('[data-drag]'); if (!h || e.button) return;
+  const h = e.target.closest('[data-drag]'); if (!h || e.button || DRAG.on) return;
   const kind = h.dataset.drag, el = h.closest(kind === 'blk' ? '.blk' : '.sec'); if (!el) return;
-  if (kind === 'sec' && el.dataset.k === 'warm') return;
-  Object.assign(DRAG, { on: true, kind, el, k: el.closest('.sec').dataset.k, from: kind === 'blk' ? +el.dataset.b : prog.sections.findIndex(s => s.k === el.dataset.k), over: null, after: false, moved: false, id: e.pointerId, y0: e.clientY });
-  h.setPointerCapture(e.pointerId); e.preventDefault();
+  Object.assign(DRAG, { on: true, kind, el, to: null, moved: false, id: e.pointerId, x: e.clientX, y: e.clientY, y0: e.clientY, raf: 0 });
+  DRAG.from = dragEls().indexOf(el); h.setPointerCapture(e.pointerId); e.preventDefault();
 });
-function dragClear() { document.querySelectorAll('.drop-before,.drop-after,.dragging').forEach(x => x.classList.remove('drop-before', 'drop-after', 'dragging')); }
+function dragClear() { document.querySelectorAll('.drop-before,.drop-after').forEach(x => x.classList.remove('drop-before', 'drop-after')); }
+function dragOver() {
+  /* den nærmeste rutine (eller kategori) i højden; over midten = før, under midten = efter */
+  const els = dragEls(), y = DRAG.y; let best = -1, bd = 160;
+  els.forEach((x, i) => { const r = x.getBoundingClientRect(), d = y < r.top ? r.top - y : y > r.bottom ? y - r.bottom : 0; if (d < bd) { bd = d; best = i; } });
+  dragClear(); DRAG.to = null; if (best < 0) return;
+  const r = els[best].getBoundingClientRect(), after = y > r.top + r.height / 2, to = best + (after ? 1 : 0); if (to === DRAG.from || to === DRAG.from + 1) return;
+  DRAG.to = to; els[best].classList.add(after ? 'drop-after' : 'drop-before');
+}
+function dragRul() {
+  if (!DRAG.on) return; const kant = 90, o = DRAG.y < kant ? DRAG.y - kant : DRAG.y > innerHeight - kant ? DRAG.y - innerHeight + kant : 0;
+  if (o) { scrollBy({ top: Math.max(-16, Math.min(16, o / 5)), behavior: 'instant' }); dragOver(); }
+  DRAG.raf = requestAnimationFrame(dragRul);
+}
 $('prog').addEventListener('pointermove', (e) => {
-  if (!DRAG.on || e.pointerId !== DRAG.id) return;
-  if (!DRAG.moved && Math.abs(e.clientY - DRAG.y0) < 6) return; DRAG.moved = true; DRAG.el.classList.add('dragging');
-  const under = document.elementFromPoint(e.clientX, e.clientY), sel = DRAG.kind === 'blk' ? '.blk' : '.sec';
-  let t = under && under.closest(sel); if (t && DRAG.kind === 'blk' && t.closest('.sec').dataset.k !== DRAG.k) t = null; if (t && DRAG.kind === 'sec' && t.dataset.k === 'warm') t = null;
-  /* Uden for alle rutiner (mellemrum, over eller under listen): tag den nærmeste rutine i samme sektion, så man kan slippe over den første og under den sidste */
-  if (!t && DRAG.kind === 'blk') { let best = null, bd = Infinity; document.querySelectorAll(`.sec[data-k="${DRAG.k}"] .blk`).forEach(x => { const r = x.getBoundingClientRect(), d = e.clientY < r.top ? r.top - e.clientY : e.clientY > r.bottom ? e.clientY - r.bottom : 0; if (d < bd && d < 120) { bd = d; best = x; } }); t = best; }
-  dragClear(); DRAG.el.classList.add('dragging'); DRAG.over = null;
-  if (t && t !== DRAG.el) { const r = t.getBoundingClientRect(); DRAG.after = e.clientY > r.top + r.height / 2; DRAG.over = t; t.classList.add(DRAG.after ? 'drop-after' : 'drop-before'); }
+  if (!DRAG.on || e.pointerId !== DRAG.id) return; DRAG.y = e.clientY;
+  if (!DRAG.moved) { if (Math.abs(e.clientY - DRAG.y0) < 6) return; DRAG.moved = true; DRAG.el.classList.add('dragging'); dragFold(true); dragRul(); }
+  dragOver();
 });
 function dragEnd(e) {
-  if (!DRAG.on || e.pointerId !== DRAG.id) return; const { kind, over, after, from, k, moved } = DRAG; DRAG.on = false; dragClear(); if (!moved || !over) return;
+  if (!DRAG.on || (e && e.pointerId !== DRAG.id)) return; const { kind, from, to, moved } = DRAG; DRAG.on = false; cancelAnimationFrame(DRAG.raf); dragClear(); if (!moved) return;
+  dragFold(false); DRAG.el.classList.remove('dragging'); if (to === null || (e && e.type === 'pointercancel')) return;
+  remember();
   if (kind === 'blk') {
-    const s = secOf(k); let to = +over.dataset.b + (after ? 1 : 0); if (to > from) to--; if (to === from) return;
-    const [b] = s.blocks.splice(from, 1); s.blocks.splice(to, 0, b); drawProg(); focusSec(k, `.blk[data-b="${to}"] [data-act="up"]`);
+    const b = flat()[from]; moveBlocks(prog, from, to); drawProg(); nearer(blkEl(b)); focusBlk(b, '[data-act="up"]'); toast(`${BYID[b.mid].name} er flyttet.`, 'Fortryd', undo);
   } else {
-    let to = prog.sections.findIndex(s => s.k === over.dataset.k) + (after ? 1 : 0); if (to > from) to--; if (to === from) return;
-    const [s] = prog.sections.splice(from, 1); prog.sections.splice(to, 0, s);
-    if (prog.sections[0].k !== 'warm') { const wi = prog.sections.findIndex(x => x.k === 'warm'); if (wi > 0) prog.sections.unshift(prog.sections.splice(wi, 1)[0]); }
-    drawProg(); focusSec(k, '[data-act="sup"]');
+    const [s] = prog.sections.splice(from, 1), b = s.blocks[0]; prog.sections.splice(to > from ? to - 1 : to, 0, s); drawProg();
+    const el = blkEl(b); nearer(el && el.closest('.sec')); focusSec(prog.sections.find(x => x.blocks.includes(b)), '[data-act="sup"]'); toast(`${KBY[s.k].n} er flyttet.`, 'Fortryd', undo);
   }
 }
 $('prog').addEventListener('pointerup', dragEnd); $('prog').addEventListener('pointercancel', dragEnd);
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && DRAG.on) { DRAG.to = null; dragEnd(); } });
 $('prog').addEventListener('input', (e) => {
-  const t = e.target; if (!t.dataset || t.dataset.tf === undefined) return; const art = t.closest('.blk'), s = secOf(t.closest('.sec').dataset.k), b = s && s.blocks[+art.dataset.b], d = b && timeDef(b); if (!d) return;
+  const t = e.target; if (!t.dataset || t.dataset.tf === undefined) return; const art = t.closest('.blk'), s = secAt(t), b = s && s.blocks[+art.dataset.b], d = b && timeDef(b); if (!d) return;
   const pv = art.querySelector('[data-tprev]'); if (pv) pv.textContent = `Varighed: ${mmss(tSecs(timeRead(art, d), b.seed))} min.`;
 });
 $('prog').addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.dataset && e.target.dataset.tf !== undefined) { e.preventDefault(); const ok = e.target.closest('.blk').querySelector('[data-act="timeok"]'); if (ok) ok.click(); } });
@@ -11439,36 +11468,35 @@ $('prog').addEventListener('click', (e) => {
   const kb = e.target.closest('[data-kat]'); if (kb) return openPicker(kb.dataset.kat);
   const wb = e.target.closest('[data-warm]'); if (wb) return pickWarm(wb.dataset.warm);
   const btn = e.target.closest('[data-act]'); if (!btn) return;
-  const act = btn.dataset.act, k = btn.closest('.sec').dataset.k, s = secOf(k);
-  if (act === 'add') return openPicker(k);
-  if (act === 'one') return addKat(k, true);
+  const act = btn.dataset.act, k = btn.closest('.sec').dataset.k, s = secAt(btn);
+  if (act === 'add') return openPicker(k, s);
+  if (act === 'one') return addKat(k, true, s);
   if (act === 'warmopen') { warmOpen = true; WS.cache = null; drawSections(); return focusSec('warm', '[data-warm]'); }
   if (act === 'keepwarm') { warmOpen = false; drawSections(); return focusSec('warm', '[data-act="warmopen"]'); }
-  if (act === 'sup' || act === 'sdown') { moveSec(s, act === 'sup' ? -1 : 1); return focusSec(k, `[data-act="${act}"]`); }
+  if (act === 'sup' || act === 'sdown') { moveSec(s, act === 'sup' ? -1 : 1); return focusSec(prog.sections.find(x => x.blocks.includes(s.blocks[0])), `[data-act="${act}"]`); }
   if (act === 'sdel') { remember(); prog.sections = prog.sections.filter(x => x !== s); drawProg(); const nxt = document.querySelector('.kats [data-kat]'); if (nxt) nxt.focus({ preventScroll: true }); return toast(`${KBY[k].n} er fjernet fra programmet.`, 'Fortryd', undo); }
-  let bi = +btn.closest('.blk').dataset.b; const b = s.blocks[bi];
+  const bi = +btn.closest('.blk').dataset.b; const b = s.blocks[bi];
   if (act === 'timer') return openTimer(b);
-  if (act === 'time') { TOPEN = TOPEN === b ? null : b; drawProg(); return focusSec(k, TOPEN ? `.blk[data-b="${bi}"] [data-tf]` : `.blk[data-b="${bi}"] .blk-min`); }
-  if (act === 'timeno') { TOPEN = null; drawProg(); return focusSec(k, `.blk[data-b="${bi}"] .blk-min`); }
+  if (act === 'time') { TOPEN = TOPEN === b ? null : b; drawProg(); return focusSec(s, TOPEN ? `.blk[data-b="${bi}"] [data-tf]` : `.blk[data-b="${bi}"] .blk-min`); }
+  if (act === 'timeno') { TOPEN = null; drawProg(); return focusSec(s, `.blk[data-b="${bi}"] .blk-min`); }
   if (act === 'timeok') { const d = timeDef(b); if (!d) return; const n = timeRead(btn.closest('.blk'), d), was = b.secs; remember(); saveTempDef(s, bi, n); TOPEN = null; drawProg();
-    focusSec(k, `.blk[data-b="${bi}"] .blk-min`); return toast(`${BYID[b.mid].name}: ${tid(was)} er ændret til ${tid(s.blocks[bi].secs)}`, 'Fortryd', undo); }
-  if (act === 'exrand') { exRandom(s, bi, +btn.dataset.i, btn.dataset.p != null ? +btn.dataset.p : null); return focusSec(k, `.blk[data-b="${bi}"] [data-act="exrand"][data-i="${btn.dataset.i}"]${btn.dataset.p != null ? `[data-p="${btn.dataset.p}"]` : ''}`); }
-  if (act === 'exrandall') { exRandomAll(s, bi); return focusSec(k, `.blk[data-b="${bi}"] [data-act="exrandall"]`); }
-  if (act === 'exadd') { exAdd(s, bi); return focusSec(k, `.blk[data-b="${bi}"] [data-act="exadd"]`); }
+    focusSec(s, `.blk[data-b="${bi}"] .blk-min`); return toast(`${BYID[b.mid].name}: ${tid(was)} er ændret til ${tid(s.blocks[bi].secs)}`, 'Fortryd', undo); }
+  if (act === 'exrand') { exRandom(s, bi, +btn.dataset.i, btn.dataset.p != null ? +btn.dataset.p : null); return focusSec(s, `.blk[data-b="${bi}"] [data-act="exrand"][data-i="${btn.dataset.i}"]${btn.dataset.p != null ? `[data-p="${btn.dataset.p}"]` : ''}`); }
+  if (act === 'exrandall') { exRandomAll(s, bi); return focusSec(s, `.blk[data-b="${bi}"] [data-act="exrandall"]`); }
+  if (act === 'exadd') { exAdd(s, bi); return focusSec(s, `.blk[data-b="${bi}"] [data-act="exadd"]`); }
   if (act === 'exswap') return openEditor({ mode: 'prog', s: prog.sections.indexOf(s), bi, slim: true, row: keyOf(+btn.dataset.i, btn.dataset.p != null ? +btn.dataset.p : null) });
   if (act === 'edit') return openEditor({ mode: 'prog', s: prog.sections.indexOf(s), bi, slim: true });
-  if (act === 'swap') { swapBlock(s, bi); return focusSec(k, `.blk[data-b="${bi}"] [data-act="swap"]`); }
-  if (act === 'del') { remember(); s.blocks.splice(bi, 1); drawProg(); focusSec(k, `.blk[data-b="${Math.min(bi, s.blocks.length - 1)}"] [data-act="del"]`); return toast(`${BYID[b.mid].name} er fjernet.`, 'Fortryd', undo); }
+  if (act === 'swap') { swapBlock(s, bi); return focusSec(s, `.blk[data-b="${bi}"] [data-act="swap"]`); }
+  if (act === 'del') { remember(); const i = flat().indexOf(b); s.blocks.splice(bi, 1); drawProg(); const fl = flat(); if (fl.length) focusBlk(fl[Math.min(i, fl.length - 1)], '[data-act="del"]'); return toast(`${BYID[b.mid].name} er fjernet.`, 'Fortryd', undo); }
   if (act === 'lock') b.lock = !b.lock;
   if (act === 'fold') b.open = !isOpen(b);
   if (act === 'mix') { const nb = build({ mid: b.mid, seed: rnd(), fit: b.fit }); nb.lock = b.lock; nb.open = b.open; s.blocks[bi] = nb; }
-  if (act === 'up' && bi > 0) { [s.blocks[bi - 1], s.blocks[bi]] = [s.blocks[bi], s.blocks[bi - 1]]; bi--; }
-  else if (act === 'down' && bi < s.blocks.length - 1) { [s.blocks[bi + 1], s.blocks[bi]] = [s.blocks[bi], s.blocks[bi + 1]]; bi++; }
-  drawProg(); focusSec(k, `.blk[data-b="${bi}"] [data-act="${act}"]`);
+  if (act === 'up' || act === 'down') { const i = flat().indexOf(b); moveBlocks(prog, i, act === 'up' ? i - 1 : i + 2); drawProg(); nearer(blkEl(b)); return focusBlk(b, `[data-act="${act}"]`); } /* også forbi en anden kategori */
+  drawProg(); focusSec(s, `.blk[data-b="${bi}"] [data-act="${act}"]`);
 });
 
 /* ---------- vælgeren: vælg rutiner i en kategori, med detaljer ved hover ---------- */
-const PKR = { k: null, q: '', f: 'any', u: 'all', open: null, cur: null };
+const PKR = { k: null, sec: null, q: '', f: 'any', u: 'all', open: null, cur: null };
 const grpKey = (m) => m.grp === '2 & 2' ? '2' : m.grp === '3 & 3' ? '3' : 'hold';
 const exTag = (n) => { const c = oevInfo(n); return `${DELN[c.del]} · ${TYPN[c.typ]}`; };
 /* Øvelser med kropsdel og type, når blokken er en liste. Bruges i detaljerne og i blokkene. */
@@ -11492,8 +11520,8 @@ function pkMapRun() {
   PKMAP.raf = requestAnimationFrame(loop);
 }
 function showDetail(id) { if (!id || PKR.cur === id || !BYID[id]) return; PKR.cur = id; $('pk-detail').innerHTML = detailHtml(id); $('pk-detail').scrollTop = 0; pkMapRun(); }
-function openPicker(k) {
-  PKR.k = k; PKR.q = ''; PKR.f = 'any'; PKR.u = 'all'; PKR.open = null; PKR.cur = null; $('pk-q').value = '';
+function openPicker(k, sec) {
+  PKR.k = k; PKR.sec = sec || null; PKR.q = ''; PKR.f = 'any'; PKR.u = 'all'; PKR.open = null; PKR.cur = null; $('pk-q').value = '';
   $('pk-h').innerHTML = ico(k) + esc(KBY[k].n);
   const list = inKat(k), kinds = new Set(list.map(grpKey));
   const opts = [['any', 'Alle formater'], ['2', '2 & 2'], ['3', '3 & 3'], ['hold', 'Hele holdet']].filter(o => o[0] === 'any' || kinds.has(o[0]));
@@ -11509,7 +11537,7 @@ function openPicker(k) {
 }
 function drawPickerList() {
   const k = PKR.k, used = new Set(idsOf(prog)), s = secOf(k), q = PKR.q.trim().toLowerCase(), us = [...KBY[k].u.map(x => x[0]), 'egen'];
-  $('pk-sum').textContent = `${s ? tid(s.work) : "0 min."} i kategorien. Hele programmet er på ${mins(prog.total)} af ${st.D} min.`;
+  $('pk-sum').textContent = `${s ? tid(workOf(k)) : "0 min."} i kategorien. Hele programmet er på ${mins(prog.total)} af ${st.D} min.`;
   const hit = inKat(k).filter(m => (PKR.f === 'any' || grpKey(m) === PKR.f) && (PKR.u === 'all' || subOf(m) === PKR.u) && (!q || (m.name + ' ' + BASE[m.id].setup + ' ' + m.grp).toLowerCase().includes(q)))
     .sort((a, b) => (avail(b, st) - avail(a, st)) || a.name.localeCompare(b.name, 'da'));
   const row = (m) => {
@@ -11529,6 +11557,8 @@ $('pk-f').addEventListener('change', (e) => { PKR.f = e.target.value; drawPicker
 $('pk-u').addEventListener('change', (e) => { PKR.u = e.target.value; $('pk-scroll').scrollTop = 0; drawPickerList(); });
 $('pk-list').addEventListener('mouseover', (e) => { const r = e.target.closest('[data-pk]'); if (r) showDetail(r.dataset.pk); });
 $('pk-list').addEventListener('focusin', (e) => { const r = e.target.closest('[data-pk]'); if (r) showDetail(r.dataset.pk); });
+/* Den del af kategorien, vælgeren blev åbnet fra, hvis den stadig findes */
+const pkSec = () => prog.sections.includes(PKR.sec) ? PKR.sec : null;
 const blockOf = (id) => { for (let si = 0; si < prog.sections.length; si++) { const bi = prog.sections[si].blocks.findIndex(b => b.mid === id); if (bi >= 0) return { s: si, bi }; } return null; };
 function chooseExercises(id) { const at = blockOf(id); if (!at) return; if ($('picker').open) $('picker').close(); openEditor({ mode: 'prog', ...at, slim: true }); }
 $('pk-list').addEventListener('click', (e) => {
@@ -11536,16 +11566,16 @@ $('pk-list').addEventListener('click', (e) => {
   const ex = e.target.closest('[data-pk-ex]'); if (ex) return chooseExercises(ex.dataset.pkEx);
   const a = e.target.closest('[data-pk-add]'), r = e.target.closest('[data-pk-rm]'); if (!a && !r) return;
   const id = a ? a.dataset.pkAdd : r.dataset.pkRm;
-  if (a) { const s = ensureSec(PKR.k), nb = build({ mid: id, seed: rnd(), fit: 0 }); placeBlocks(s, [nb]); if (PKR.k === 'warm') warmOpen = false; TOPEN = nb; /* tiden kan justeres med det samme */ }
+  if (a) { const s = pkSec() || ensureSec(PKR.k), nb = build({ mid: id, seed: rnd(), fit: 0 }); placeBlocks(s, [nb]); if (PKR.k === 'warm') warmOpen = false; TOPEN = nb; /* tiden kan justeres med det samme */ }
   else prog.sections.forEach(s => { s.blocks = s.blocks.filter(x => x.mid !== id); });
   drawProg(); drawPickerList();
   const again = document.querySelector(`[data-pk="${id}"] .pk-btns button`); if (again) again.focus({ preventScroll: true });
 });
-$('pk-auto').addEventListener('click', () => { const k = PKR.k; $('picker').close(); addKat(k, !!secOf(k)); });
+$('pk-auto').addEventListener('click', () => { const k = PKR.k, s = pkSec(); $('picker').close(); addKat(k, !!secOf(k), s); });
 $('pk-new').addEventListener('click', () => { const k = PKR.k; $('picker').close(); openEditor({ mode: 'new', kat: k, addTo: true }); });
 $('pk-close').addEventListener('click', () => $('picker').close());
 $('picker').addEventListener('click', (e) => { if (e.target === $('picker')) $('picker').close(); });
-$('picker').addEventListener('close', () => { if (!$('ed').hidden) return; const el = document.querySelector(`#prog .sec[data-k="${PKR.k}"] [data-act="add"]`) || document.querySelector(`[data-kat="${PKR.k}"]`); if (el) el.focus({ preventScroll: true }); });
+$('picker').addEventListener('close', () => { if (!$('ed').hidden) return; const root = secEl(pkSec() || PKR.k), el = (root && root.querySelector('[data-act="add"]')) || document.querySelector(`[data-kat="${PKR.k}"]`); if (el) el.focus({ preventScroll: true }); });
 
 /* ---------- kopiér, gem, åbn ---------- */
 let toastT = 0;
@@ -12331,7 +12361,7 @@ const TOUR_STEPS = [
   { sel: '#prog .blk', h: 'Blokkene i programmet', p: 'Hver rutine er en blok med tid, øvelser og en kort opsætning. Hold musen over øvelserne for at se en animation og "Sådan gør du". Hold musen over blokkens navn for at se salkortet.', do: () => { if ($('picker').open) $('picker').close(); if (isEmpty()) { randomProgram(); TOUR.made = true; } } },
   { sel: '#prog .blk [data-act="edit"]', h: 'Ret øvelserne', p: '"Vælg øvelser" åbner en tabel, hvor du bestemmer hver øvelse efter kropsdel og type. På hver øvelse i blokken finder du også "Skift" og "Tilfældig", og "Tilfældig på alle" bytter hele blokken på én gang.' },
   { sel: '#prog .blk [data-act="time"]', h: 'Juster tiden', p: 'Tryk "Juster tid" eller på minuttallet for at ændre arbejde, pause og runder. Ændringen gælder kun i dette program.' },
-  { sel: '#prog .blk [data-act="swap"], #prog .blk [data-act="mix"], #prog .blk [data-act="edit"]', h: 'Byt, bland og flyt', p: '"Tilfældig anden rutine" bytter hele blokken til en tilfældig anden rutine i samme kategori, "Bland øvelser" trækker nye øvelser, og pilene flytter blokken op og ned. Alt kan fortrydes med "Fortryd" i beskeden nederst.' },
+  { sel: '#prog .blk [data-act="swap"], #prog .blk [data-act="mix"], #prog .blk [data-act="edit"]', h: 'Byt, bland og flyt', p: '"Tilfældig anden rutine" bytter hele blokken til en tilfældig anden rutine i samme kategori, "Bland øvelser" trækker nye øvelser, og med grebet ved klokkeslættet (eller pilene) flytter du blokken, hvorhen du vil, også ind mellem rutinerne i en anden kategori. Alt kan fortrydes med "Fortryd" i beskeden nederst.' },
   { sel: '#btn-fill', h: 'Fyld resten af timen', p: 'Mangler der tid, fordeler "Fyld resten af timen" den på de kategorier, der allerede er i programmet. "Fyld resten tilfældigt" lader det, du har valgt, stå og fylder resten med tilfældige kategorier og rutiner.', opt: true },
   { sel: '#btn-run', h: 'Start timer', p: 'I salen trykker du "Start timer". Timeren viser øvelsen med animation, tid, næste øvelse og bipper ved skift. Mellemrum starter og pauser, piletaster skifter interval. "Vent på mig" holder pause efter hver blok, til du er klar.' },
   { sel: '#btn-save', h: 'Gem, del og kopiér', p: '"Gem program" lægger timen i listen til højre, "Del" kopierer en kode, som en kollega kan åbne, og "Kopiér som tekst" giver en læsbar udgave til noter.' },

@@ -54,12 +54,12 @@ Der fandtes to versioner: en ældre eksport med ny brugerflade og artifacten "Bo
 4. **Enkelte øvelser:** "Byg din egen blok" i vælgeren åbner editoren med kategorien valgt og lægger blokken i programmet, når den gemmes.
 5. **"Fyld resten af timen"** (`fillRest`) fordeler den resterende tid på de kategorier, der er i programmet.
 
-Sektionerne kan flyttes frit, men opvarmningen står altid først.
+Sektioner og rutiner kan flyttes helt frit, også opvarmningen.
 
 ## Ting, der ikke må gå i stykker
 
 - **Rutine-id'er og seed-rækkefølge er stabile.** Gemte programmer og koder peger på `id` + `seed`. Omdøb ikke id'er, og ændr ikke rækkefølgen eller antallet af tilfældige træk i en eksisterende rutines `make()` eller i dens `pool`, medmindre det er meningen, at gamle programmer skal ændre indhold. Nye rutiner får nye id'er.
-- **`prog.sections` indeholder kun sektioner med blokke, højst én pr. kategori.** Slå op med `secOf(k)`, og opret med `ensureSec(k)`, som sætter nye kategorier ind efter rækkefølgen i `KATS`. Opvarmning står altid først.
+- **`prog.sections` indeholder kun sektioner med blokke.** Samme kategori må stå flere steder, og opvarmningen må stå hvor som helst (se 1. januar 2027). Opret med `ensureSec(k)`, som sætter nye kategorier ind efter rækkefølgen i `KATS` og ny opvarmning først.
 - **Alt, der sletter eller erstatter, kalder `remember()` først** og viser en besked med "Fortryd" (`toast(tekst, 'Fortryd', undo)`). `drawProg()` skjuler en gammel besked, så kald `toast()` efter `drawProg()`.
 - **Startsiden er tom.** Mathias har bedt om det. En kladde gemmes løbende i `localStorage`, men den åbnes kun, hvis han trykker "Fortsæt, hvor du slap".
 - **Siden skal kunne køre som artifact på claude.ai:** én HTML-fil, intet `alert`/`confirm`/`prompt`, ingen downloads, udklipsholder kun fra et klik, `localStorage` i `try/catch`, scripts kun inline eller fra cdnjs, jsDelivr eller unpkg, skrifttyper kun fra Google Fonts.
@@ -101,6 +101,14 @@ Der er ingen testsuite. Jeg testede sådan:
 - Scripts til Playwright-testene ligger i scratchpad (`pw4`–`pw14`); de kører mod `file://` og fejler, hvis `data-kat`-knapperne ikke findes (typisk en JS-fejl ved indlæsning, så tjek `pageerror`).
 - Synkroniseringen til Claude-kontoen er ikke testet uden for artifacten.
 - Testudgaven (https://claude.ai/artifact/EB5e6VrckgCuPMJNMSu4fx) er fra version 16 udgivet med `capabilities: { db: {}, user: {} }`, så synkroniseringen virker der. Opdateres den originale artifact, skal den have de samme capabilities. Dokumentet ligger under `data/users/<id>/` og kan ikke læses af andre, heller ikke af Claude.
+
+## Seneste ændringer (1. januar 2027: fri rækkefølge, rutiner kan trækkes hvorhen som helst)
+
+- Mathias (kommentar på testudgaven): "Der skal være 100 % frihed ift. hvilken orden rutinerne skal komme i". En rutine kan nu trækkes hen hvor som helst, også ind mellem rutinerne i en anden kategori, og opvarmningen behøver ikke stå først.
+- **Samme kategori kan stå flere steder** i `prog.sections` (plethandsker, opvarmning, plethandsker). `layout()` slår naboer af samme kategori sammen. `moveBlocks(p, fra, til, n)` i engine.js flytter efter plads i hele programmet. `katSections()` samler kun inde i én sektion, så gamle koder åbner præcis som før (400 koder sammenlignet), og rækkefølgen følger med i kode, kladde, gemte programmer og deling.
+- I ui.js: brug `secAt(el)` (sektionen, et element ligger i, via `data-si`), ikke `secOf(k)`, når en bestemt sektion menes. `secOf(k)` giver den første opvarmning og ellers den sidste del af kategorien; `blocksOf(k)` og `workOf(k)` tæller alle dele; `flat()` er alle blokke i rækkefølge; `focusBlk(b, sel)` sætter fokus på en blok.
+- Under træk foldes alt sammen til navnene (`.drag-on`, `dragFold`), siden ruller selv ved kanterne (`dragRul`), Escape fortryder, og beskeden har "Fortryd". Pilene op/ned går også forbi andre kategorier. Hvert kategoriskift koster 2 min. "skift og vand".
+- Test (scratchpad `l/`): `frih.js pc|mobil` (mus og finger, over http), `enh.js` og `gamle.js` (koder), `deling.js`. Med `file://` mister Chromium af og til localStorage ved genindlæsning lige efter en ændring; det sker også med den gamle udgave.
 
 ## Seneste ændringer (31. december 2026: hakker ikke længere ved hover og vinduer)
 

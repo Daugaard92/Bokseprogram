@@ -138,12 +138,13 @@ h1{font-size:21px;font-weight:750;font-stretch:88%;letter-spacing:-.01em;line-he
 .sec-meta{flex:1;font-size:14px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
 .sec-meta b{color:var(--ink);font-weight:700}
 .sec-empty{border-top:1px solid var(--line);padding:12px 0 4px;color:var(--muted);font-size:15px}
-.blk{display:grid;grid-template-columns:52px minmax(0,1fr);gap:4px 12px;padding:16px 0;border-top:1px solid var(--line)}
+.blk{display:grid;grid-template-columns:66px minmax(0,1fr);gap:4px 12px;padding:16px 0;border-top:1px solid var(--line)}
 .blk-when{font-size:14px;font-weight:600;color:var(--muted);font-variant-numeric:tabular-nums;padding-top:3px;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
 .grip{color:var(--muted);opacity:.55;letter-spacing:-3px;font-size:14px;margin-right:4px;cursor:grab}
 .sec-grip{touch-action:none;user-select:none;-webkit-user-select:none;padding:4px 2px}
 .blk-when:hover .grip,.sec-grip:hover{opacity:1;color:var(--fit)}
-.dragging{opacity:.45}
+.dragging{opacity:.4!important}
+.drag-on .blk-body,.drag-on .blk-acts,.drag-on .tpanel,.drag-on .tags,.drag-on .sec-acts,.drag-on .wcards,.drag-on .wlinks,.drag-on .sec-note{display:none}
 .blk.drop-before{box-shadow:0 -3px 0 0 var(--fit)}
 .blk.drop-after{box-shadow:0 3px 0 0 var(--fit)}
 .sec.drop-before{box-shadow:0 -4px 0 0 var(--fit)}

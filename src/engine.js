@@ -833,18 +833,25 @@ function fillSection(cat, budget, r, st, ctx, locked, info) {
   return blocks;
 }
 
-/* Del sektioner op, så hver sektion er én kategori. Blokke fra samme kategori samles, i den rækkefølge de står. */
+/* Del sektioner op, så hver sektion er én kategori. Inde i én sektion samles blokke fra samme kategori i den rækkefølge, de står.
+   Sektionernes egen rækkefølge røres ikke: samme kategori må gerne stå flere steder (plethandsker, opvarmning, plethandsker). */
 function katSections(sections) {
   const out = [];
-  sections.forEach(s => s.blocks.forEach(b => {
+  sections.forEach(s => { const del = []; s.blocks.forEach(b => {
     const m = BYID[b.mid], k = s.fixed && s.k && !(m && KBY[s.k] && KBY[s.k].cat === 'abs') ? s.k : m ? katOf(m) : (s.k || 'gulv');   /* gamle koder: mave og udstræk lå i én sektion ('a'), så de deles efter rutinen */
-    let t = out.find(x => x.k === k); if (!t) { t = { k, cat: KBY[k].cat, blocks: [] }; out.push(t); } t.blocks.push(b);
-  }));
-  const w = out.findIndex(x => x.k === 'warm'); if (w > 0) out.unshift(out.splice(w, 1)[0]);
+    let t = del.find(x => x.k === k); if (!t) { t = { k, cat: KBY[k].cat, blocks: [] }; del.push(t); } t.blocks.push(b);
+  }); out.push(...del); });
   return out;
+}
+/* Flyt n rutiner fra plads fra til mellemrummet til (begge talt over hele programmet). Rutinen beholder sin kategori, så lander den midt i en anden, deles den. */
+function moveBlocks(p, fra, til, n = 1) {
+  const fl = p.sections.flatMap(s => s.blocks.map(b => ({ k: s.k, cat: s.cat, b }))); if (til >= fra && til <= fra + n) return false;
+  const tag = fl.splice(fra, n); fl.splice(til > fra ? til - n : til, 0, ...tag);
+  p.sections = fl.map(x => ({ k: x.k, cat: x.cat, blocks: [x.b] })); layout(p); return true;
 }
 function layout(p) {
   let t = 0, work = 0; p.sections = p.sections.filter(s => s.blocks.length); p.sections.forEach(s => { if (!s.k) s.k = s.cat === 'mid' ? 'gulv' : s.cat; s.cat = KBY[s.k].cat; });
+  p.sections = p.sections.reduce((out, s) => { const f = out[out.length - 1]; if (f && f.k === s.k) f.blocks.push(...s.blocks); else out.push(s); return out; }, []);   /* naboer af samme kategori er én sektion */
   p.sections.forEach((s, si) => { if (si) t += SEC_BREAK; s.start = t; s.work = 0; s.blocks.forEach((b, bi) => { if (bi) t += BLK_BREAK; b.start = t; t += b.secs; b.end = t; s.work += b.secs; }); s.end = t; work += s.work; });
   p.total = t; p.work = work; return p;
 }
@@ -897,7 +904,7 @@ const warmPlan = (wt, st, ctx, r) => fillSection('warm', st.D * KBY.warm.share, 
 
 function sectionName(s) { return KBY[s.k] ? KBY[s.k].n : CATS[s.cat]; }
 function autoTitle(p) {
-  const names = p.sections.map(s => { if (s.cat === 'warm') return s.blocks.some(b => b.mid === 'w04') ? 'Sjippeopvarmning' : 'Opvarmning'; return sectionName(s, p); });
+  const names = [...new Set(p.sections.map(s => s.cat === 'warm' ? (p.sections.some(x => x.cat === 'warm' && x.blocks.some(b => b.mid === 'w04')) ? 'Sjippeopvarmning' : 'Opvarmning') : sectionName(s, p)))];
   return names.length > 1 ? names.slice(0, -1).join(', ') + ' & ' + names[names.length - 1] : names[0] || 'Boksetræning';
 }
 /* Programkode: gør det muligt at åbne samme program på en anden enhed. */
@@ -928,5 +935,5 @@ function timerSegs(p, only) {
     b.inst.segs.forEach(x => out.push({ ...x, b, s0: s }));
   })); return out;
 }
-if (typeof module !== 'undefined') module.exports = { setOvx, BUILTIN, classify, OEV, OVCANON, fillSlots, slotName, DELE, TYPER, FMT, fmtOf, suggest, placeBlocks, warmPlan, katPool, KATS, KBY, katOf, subOf, katSections, fillSection, orderPool, mk, avail, isOff, LIB, getById: () => BYID, setCustom, compile, toDef, isOff, BUILTIN, BASEMIN, generate, layout, encode, decode, toText, timerSegs, build, mulberry, EQUIP, ORDER, sectionName, mins, tid, mmss };
+if (typeof module !== 'undefined') module.exports = { setOvx, BUILTIN, classify, OEV, OVCANON, fillSlots, slotName, DELE, TYPER, FMT, fmtOf, suggest, placeBlocks, warmPlan, katPool, KATS, KBY, katOf, subOf, katSections, moveBlocks, fillSection, orderPool, mk, avail, isOff, LIB, getById: () => BYID, setCustom, compile, toDef, isOff, BUILTIN, BASEMIN, generate, layout, encode, decode, toText, timerSegs, build, mulberry, EQUIP, ORDER, sectionName, mins, tid, mmss };
 
