@@ -932,7 +932,7 @@ const HQ = (() => {
   const polV = (k, u, d, t, ex) => { const d1 = d.clone().normalize(), p = u.clone().addScaledVector(d1, -u.dot(d1)); if (polRec) { if (ex) polRec['_' + k] = ex; polRec[k] = p.length() > 1e-4 ? p.normalize() : new T.Vector3(0, 0, 1); return u; } if (!B.pol) return u;
     const A = B.pol[k], n = A.length, x = (((t % B.tot) + B.tot) % B.tot) / B.tot * n, i = Math.floor(x) % n; return A[i].clone().lerp(A[(i + 1) % n], x - Math.floor(x)); };
   /* 0-1: hvor meget bolden er sluppet, så hænderne er frie (kun de omregnede øvelser) */
-  const flyver = (t) => { const f = B.glat && B.ballFly; if (!f) return 0; const x = ((t % B.tot) + B.tot) % B.tot; return Math.min(1, Math.max(0, Math.min(x - f.a, f.b - x) / 0.2)); };
+  const flyver = (t) => { const f = B.glat && B.ballFly; if (!f) return 0; const x = ((t % B.tot) + B.tot) % B.tot; if (f.har) return Math.min(1, Math.max(0, Math.max(f.har[0] - x, x - f.har[1]) / 0.2)); /* har: makkeren har bolden i hænderne mellem de to tider */ return Math.min(1, Math.max(0, Math.min(x - f.a, f.b - x) / 0.2)); };
   /* rolig: hænder, fødder og armenes drejning gennemregnes én gang for hele øvelsen (30 pr. sek.), så intet led går ud over, hvad et menneske kan,
      og intet vender rundt på et øjeblik. Hver knogles drejning måles ud over den bevægelse, lemmet selv laver, og holdes under et antal grader pr. sekund.
      En hånd, der står på gulvet, ligger fast; det er vejen derhen, der rettes. */
@@ -1179,20 +1179,30 @@ const HQ = (() => {
       const gL = grip('Left'), gR = grip('Right'), mid = c0(gL, gR);
       if (B.bar) { R.gear.bar.position.copy(mid); R.gear.bar.quaternion.setFromUnitVectors(new V(0, 1, 0), gR.clone().sub(gL).normalize()); }
       else { const pc = (S) => { const a = wp(S + 'HandIndex1'), b = wp(S + 'HandPinky1'); return c0(a, b).add(wp(S + 'Hand')).multiplyScalar(0.5); }; R.gear.ball.position.copy(c0(pc('Left'), pc('Right')));
-        const f = B.ballFly, tt = f ? ((t % B.tot) + B.tot) % B.tot : 0; if (f && tt > f.a && tt < f.b) { /* bolden flyver frit (kast i gulvet) mellem f.a og f.b; den glider ud af og ind i hænderne */
+        const f = B.ballFly, tt = f ? ((t % B.tot) + B.tot) % B.tot : 0; if (f && f.k && tt > f.a && tt < f.b) { /* bolden flyver frit (kast i gulvet) mellem f.a og f.b; den glider ud af og ind i hænderne */
           const k = f.k; let i = 0; while (i < k.length - 2 && tt > k[i + 1][0]) i++; const a = k[i], b = k[i + 1], u = Math.min(1, Math.max(0, (tt - a[0]) / (b[0] - a[0]))), e = b[4] === 'i' ? u * u : b[4] === 'o' ? 1 - (1 - u) * (1 - u) : u;
           const fp = new V(a[1] + (b[1] - a[1]) * e, a[2] + (b[2] - a[2]) * e, a[3] + (b[3] - a[3]) * e), w = Math.min(1, (tt - f.a) / 0.04, (f.b - tt) / 0.05); R.gear.ball.position.lerp(fp, w); } } }
     const kn = parAt(t, 'kn'); if (kn) for (const S of ['Left', 'Right']) for (const [b, , q2] of R.fist[S]) b.quaternion.copy(bindL[b.name.replace(/^mixamorig:?/, '')]).slerp(q2, kn.v * kn.w); /* kn: hænderne knyttes (0-1) undervejs */
     const bx = parAt(t, 'bx'), bo = bx && PC[applied] && PC[applied].userData.bold; if (bo) { bo.position.x = bx.v; bo.rotation.z = -bx.v / bo.geometry.parameters.radius; } /* bx: bolden i salen ruller til siden */
     for (const [S, kk] of [['Left', 'gbr'], ['Right', 'gbl']]) { const o = parAt(t, kk); if (o) for (const [b, q] of R.fist[S]) b.quaternion.copy(bindL[b.name.replace(/^mixamorig:?/, '')]).slerp(q, o.v * o.w); } /* gbr/gbl: grebet pr. hånd, 1 = lukket om stangen, 0 = åben hånd (slipper og griber igen) */
-    if (R.gear) { R.gear.bar.visible = !!B.bar; R.gear.ball.visible = !!B.ball; }
+    if (R.gear) { R.gear.bar.visible = !!B.bar; R.gear.ball.visible = !!B.ball; if (!B.ballFly || B.ballFly.c == null) R.gear.ball.rotation.x = 0; }
     if (B.goblet) { const g = R.dbs.Left, h = Bn.LeftHand, m = wp('LeftHandMiddle1').add(wp('RightHandMiddle1')).multiplyScalar(0.5); if (B.goblet === 'cup') m.y -= 0.075; else for (const S of ['Left', 'Right']) m.addScaledVector(R.palm[S].clone().applyQuaternion(Bn[S + 'Hand'].getWorldQuaternion(new THREE.Quaternion())), HQ_GRIP[1] / 2); /* 'cup': hænderne under vægtens top; ellers griber begge hænder om håndtaget */
       g.position.copy(h.worldToLocal(m)); g.quaternion.copy(h.getWorldQuaternion(new THREE.Quaternion()).invert()); }
     let lowY = 1e9; for (const n of ['LeftToe_End', 'RightToe_End', 'LeftHandMiddle1', 'RightHandMiddle1', 'Head']) lowY = Math.min(lowY, wp(n).y);
     if (lowY < MAT_H + 0.005) liftHips(MAT_H + 0.005 - lowY);
     twistFig(T, Bn, R.fig); ekstraAt(t, J);
-    if (B.partner && B2 === B.partner && !swRec && !polRec && !roRec && !R.erMakker) { const tt = t % B2.tot; somMakker(() => poseAt(tt)); if ((B.ekstra || []).includes('reb')) rebAt(); }
+    if (B.partner && B2 === B.partner && !swRec && !polRec && !roRec && !R.erMakker) { const tt = t % B2.tot; somMakker(() => poseAt(tt)); if ((B.ekstra || []).includes('reb')) rebAt(); if (B.ballFly && B.ballFly.c != null && !mbRec) makkerBold(t); }
   }
+  /* Kast frem og tilbage med makker: ballFly { a, c, d, b, rul } = jeg slipper, makkeren griber, makkeren slipper, jeg griber. Bolden flyver i en rigtig kasteparabel fra hænder til hænder
+     (rul: den ruller tilbage hen ad gulvet). Hver figur har sin egen bold, og kun den, der har bolden, viser den. */
+  let mbRec = false;
+  function makkerBold(t) {
+    const f = B.ballFly, tt = ((t % B.tot) + B.tot) % B.tot, mig = R.gear && R.gear.ball, ham = R2.gear && R2.gear.ball; if (!mig || !ham) return;
+    if (!B.kast) { mbRec = true; const pk = (q, hvem) => { poseAt(q); return (hvem ? ham : mig).position.clone(); }; B.kast = [pk(f.a, 0), pk(f.c, 1), pk(f.d, 1), pk(f.b, 0)]; mbRec = false; return poseAt(t); }
+    const [A, C, D2, E] = B.kast, har = tt >= f.c && tt <= f.d; ham.visible = har; mig.visible = !har; if (har || tt <= f.a || tt >= f.b) return;
+    const ud = tt < f.c, a = ud ? A : D2, b = ud ? C : E, tid = ud ? f.c - f.a : f.b - f.d, u = (tt - (ud ? f.a : f.d)) / tid, p = mig.position.copy(a).lerp(b, u);
+    if (!ud && f.rul) { const g = MAT_H + 0.12, bl = (x) => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); }; p.copy(a).lerp(b, 1 - Math.pow(1 - u, 1.35)); p.y = g + (a.y - g) * (1 - bl(u / 0.12)) + (b.y - g) * bl((u - 0.9) / 0.1); mig.rotation.x = (p.z - a.z) / 0.12; }
+    else { p.y += 4.905 * tid * tid * u * (1 - u); mig.rotation.x = (ud ? -1 : 1) * u * 2.5; } }
   /* udstyr, der lægges på plads efter kroppen: kettlebell, TRX, slidere, bold ved fødder eller knæ, håndvægt på skinnebenene og plethandsker */
   function ekstraAt(t, J) {
     const e = B.ekstra || [], noget = B.kb || B.plet || e.length; if (!R.eks) { if (!noget) return; R.eks = { g: new T.Group(), d: {} }; R.scene.add(R.eks.g); }
@@ -1376,7 +1386,7 @@ const HQ = (() => {
     if (applied === name) return; applied = name; const sp = R.EX[name];
     if (!BC[name]) BC[name] = byg(sp);
     B = BC[name]; mqApply(name); greb(sp);
-    if (sp.partner && lavMakker()) { B2 = B.partner || (B.partner = byg(sp.partner)); somMakker(() => greb(sp.partner)); } if (R2) { R2.fig.mesh.visible = !!sp.partner; if (!sp.partner) somMakker(() => greb({ skjul: true })); }
+    if (sp.partner && lavMakker()) { B2 = B.partner || (B.partner = byg(sp.partner)); somMakker(() => greb(sp.partner)); } if (R2) { R2.fig.mesh.visible = !!sp.partner; if (!sp.partner) somMakker(() => greb({ skjul: true })); if (R2.gear && !(sp.partner && sp.partner.ball)) R2.gear.ball.visible = false; }
     R.mat.position.z = sp.mat != null ? sp.mat : -0.45; R.mat.position.x = sp.matX || 0; R.mat.rotation.z = sp.matRot ? Math.PI / 2 : 0;
     if (!PC[name] && sp.scene && sp.scene.length) {
       for (const o of sp.scene) if (o.t === 'bag' && o.z === 'auto') o.z = bagAuto(o.depth || 0.035, o.x || 0); /* sækken stilles, så slagene lander 3–4 cm inde i den */
@@ -1402,10 +1412,12 @@ const HQ = (() => {
     const c = R.cam.clone(), g = new T.Vector3(...sp.cam.t), d = new T.Vector3(...sp.cam.p).sub(g), q = new T.Vector3(); c.aspect = aspect; c.updateProjectionMatrix(); let f = base;
     for (let k = 0; k < 48; k++, f *= 1.03) { c.position.copy(g).addScaledVector(d, f); c.lookAt(g); c.updateMatrixWorld(true); if (B.pts.every(p => { q.copy(p).project(c); return Math.abs(q.x) < 0.9 && Math.abs(q.y) < 0.9; })) break; }
     return (sp.fit[key] = f); }
+  /* tågen begynder bag figuren: når kameraet må langt væk (makker, smal skærm), flytter den med */
+  function taage(sp, f) { const d = Math.hypot(...sp.cam.p.map((x, i) => x - sp.cam.t[i])) * f; R.scene.fog.near = Math.max(5, d + 1); R.scene.fog.far = R.scene.fog.near + 5; }
   function show(name) {
     cur = name; applied = null; apply(name); visning(false); const sp = R.EX[name]; for (const k in st) delete st[k]; t0 = performance.now(); tAcc = 0;
     const f = camFit(sp, R.cam.aspect || 1); /* smal skærm: kameraet længere væk, så hele figuren er med */
-    R.cam.position.set(...sp.cam.p.map((x, i) => sp.cam.t[i] + (x - sp.cam.t[i]) * f)); R.ctl.target.set(...sp.cam.t); R.ctl.update();
+    R.cam.position.set(...sp.cam.p.map((x, i) => sp.cam.t[i] + (x - sp.cam.t[i]) * f)); R.ctl.target.set(...sp.cam.t); R.ctl.update(); taage(sp, f);
     const e = (typeof OEV === 'function' ? OEV() : []).find(x => x.n.toLowerCase() === name);
     document.getElementById('hq-h').textContent = e ? e.n : name; document.getElementById('hq-d').textContent = e ? e.desc : ''; mqLabel(name);
   }
@@ -1419,7 +1431,7 @@ const HQ = (() => {
     apply(name); visning(true); camFit(R.EX[name], w / h); poseAt(time); bagFx(time);
     const rd = R.renderer, sz = rd.getSize(new T.Vector2()); if (rd.getPixelRatio() !== 1) rd.setPixelRatio(1); if (sz.x !== W || sz.y !== H) rd.setSize(W, H, false);
     const sp = R.EX[name], cam = R.cam; cam.aspect = w / h; cam.updateProjectionMatrix(); const f = camFit(sp, w / h);
-    cam.position.set(...sp.cam.p.map((x, i) => sp.cam.t[i] + (x - sp.cam.t[i]) * f)); cam.lookAt(...sp.cam.t);
+    cam.position.set(...sp.cam.p.map((x, i) => sp.cam.t[i] + (x - sp.cam.t[i]) * f)); cam.lookAt(...sp.cam.t); taage(sp, f);
     rd.render(R.scene, cam); const ctx = cv.getContext('2d'); ctx.clearRect(0, 0, W, H); ctx.drawImage(rd.domElement, 0, 0, W, H, 0, 0, W, H);
     return true;
   }

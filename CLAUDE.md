@@ -102,6 +102,14 @@ Der er ingen testsuite. Jeg testede sådan:
 - Synkroniseringen til Claude-kontoen er ikke testet uden for artifacten.
 - Testudgaven (https://claude.ai/artifact/EB5e6VrckgCuPMJNMSu4fx) er fra version 16 udgivet med `capabilities: { db: {}, user: {} }`, så synkroniseringen virker der. Opdateres den originale artifact, skal den have de samme capabilities. Dokumentet ligger under `data/users/<id>/` og kan ikke læses af andre, heller ikke af Claude.
 
+## Seneste ændringer (1. januar 2027, sen nat: begge kaster og griber i de tre kast med makker)
+
+- Mathias: "Ret de tre kast". Makkeren stod stille i medicinboldkast over hovedet, sit-up-kast og baglæns kast. Nu kaster begge: i de to første gør makkeren det samme et halvt kast forskudt, og i det baglæns griber makkeren bolden, går ned i knæ og ruller den tilbage mellem benene.
+- **`KASTK(nøgler, tid, antal, forskydning, z, vendt)`** i hq-data.js: få nøgler bliver til én blød, lukket kurve uden overskud, delt i små stillinger. `KOH`, `KSU`, `KBA` og `KBM` er nøglerne.
+- **Bolden mellem to:** `ballFly: { a, c, d, b, rul }` (jeg slipper, makkeren griber, makkeren slipper, jeg griber) og på makkeren `pfelt: { ball: true, ballFly: { har: [fra, til] } }`. `makkerBold()` i hq.js regner flyvningen som en kasteparabel fra hænder til hænder (`rul`: hen ad gulvet), så den passer af sig selv, når stillingerne ændres. Flyvetiden bestemmer, hvor højt bolden går. Den gamle form med `k` virker stadig til de øvrige kast.
+- Tågen i rummet flytter med kameraet (`taage` i hq.js), så en makker ikke bliver mørk på smalle skærme.
+- Værktøj (scratchpad `an/`): `kast.py` (skriver kurverne; kør den EFTER `bold.py`), `par.js ud.png navn antal bredde højde` (billeder med den rigtige ramme), `rest.js` (præcis én bold synlig, og ingen tilbage ved skift af øvelse).
+
 ## Seneste ændringer (1. januar 2027, nat: armbøjninger med bold og skammel, hænder og fødder på skamlen)
 
 - Mathias: bolden var for lille og stod ved siden af hænderne, fingrene gik gennem hinanden, brystet gik ned i bolden, albuerne bevægede sig unaturligt, og tæerne gik gennem skamlen. Han bad om et tjek af alle armbøjninger med bold og alle skammel-øvelser.
@@ -120,7 +128,6 @@ Der er ingen testsuite. Jeg testede sådan:
 - **Ankelgreb-squat** (`ANKELGREB`): hænderne bliver om anklerne, og kroppens hældning regnes ud fra armens længde. faste `cr/cl` slår skulderens egen bevægelse fra, ellers flytter den en næsten strakt arm. `xr/xl: 1` retter benene ud, når hoften er under 0,6 m, så brug 0 i dybe squats.
 - **Archer-træk under power bar** (`ARCHER`): hænderne gled på stangen og gennem makkerens hænder. Nu slipper den ene hånd i bunden, flyttes ud og griber igen, og makkeren holder ude ved enderne. Nye felter pr. stilling: `gbr/gbl` = grebet pr. hånd (1 lukket, 0 åben). Beskrivelsen er skrevet om. Tjek af greb mod stang: `stang.js navn`.
 - Samme opskrift (en kurve delt i små stillinger med jævn fart) kan bruges på andre øvelser, der hakker mellem få stillinger.
-- Kendt rest: makkeren står stille i de tre kast med medicinbold (over hovedet til makker, sit-up-kast, baglæns kast).
 - Værktøj (scratchpad `an/`): `glat.js navn` (fart og ryk pr. led), `mks.js` (hvor meget makkeren bevæger sig i alle øvelser), `mk.js navn` (leddenes placering).
 
 ## Seneste ændringer (1. januar 2027, aften: menneskelige arme, bryst og led på alle 808)
